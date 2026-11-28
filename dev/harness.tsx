@@ -7,7 +7,6 @@
 // 150), federated=1 (a directory-sourced profile), covering=1 (someone covers for me), delegations=1 (two
 // delegations to list), nomodels=1 (no model list configured).
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/geist'
 import '@fontsource-variable/inter'
 import App from '../src/app/App'
 import { startPlatform } from '../test/fixtures/platform'

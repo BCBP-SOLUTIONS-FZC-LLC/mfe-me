@@ -26,9 +26,10 @@ Image locally: `docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -t mfe-me
 |---|---|
 | `Validate / Test / test` | `npm ci`, coverage, gate 95%, build, bundle budget |
 | `Validate / Quality / quality` | ESLint, `arch-lint`, workflow LF and literal operators, digest pins, `.dockerignore`, `npm audit --omit=dev` |
+| `Validate / Dependencies / dependency-scan` | OWASP Dependency-Check 12.1.3 (pinned, SHA-256 checked) on `package-lock.json` production dependencies, fails at CVSS 7; needs the `NVD_API_KEY` secret; suppressions only in `config/dependency-check-suppressions.xml` (reason, owner, expiry) |
 | `Browser (Playwright, axe)` | `npm run test:browser` |
 | `Build image (cache)` | Hadolint, Buildx build into the cache (secret `npm_token`; not loaded) |
-| `Trivy CVE scan` | Unfixed CRITICAL/HIGH fail; `.trivyignore` with reason and expiry |
+| `Trivy CVE scan` | Unfixed CRITICAL/HIGH fail on the image and, separately, on `package-lock.json` (the image scan cannot see the bundled npm packages); `.trivyignore` with reason and expiry |
 | `Smoke tests` | Loads the cached image as `mfe-me-ci-test`, Node 26 + `npm ci`, then `smoke-tests.sh`: size, `/healthz`, the container global, no source maps, a nested route, then `npm run test:smoke` (image mode) |
 | `PR summary` / `Push image → GHCR` | Comment on PRs / `main`: GHCR tags, Cosign |
 | `changelog` | `CHANGELOG.md` when `src/`, dependencies, the `Dockerfile`, `nginx/`, `rsbuild.config.ts` or `index.html` change |

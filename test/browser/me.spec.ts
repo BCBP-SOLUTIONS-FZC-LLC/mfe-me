@@ -7,26 +7,18 @@
 // The image's CSP is checked by the smoke tests against the built image (nginx adds the header).
 import { expect, test, type Page } from '@playwright/test'
 import { wcagViolations } from './axe'
+import { violations, watch, type Watch } from './support'
 
+let seen: Watch
 test.beforeEach(async ({ page }) => {
-  // Collect what the browser itself reports as refused by a Content Security Policy.
-  await page.addInitScript(() => {
-    ;(window as unknown as { __csp: string[] }).__csp = []
-    document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __csp: string[] }).__csp.push(`${e.violatedDirective} ${e.blockedURI}`))
-  })
+  seen = await watch(page)
 })
 
-const csp = (page: Page) => page.evaluate(() => (window as unknown as { __csp: string[] }).__csp)
+const csp = (page: Page) => violations(page)
 
 const TABS = ['Profile', 'Availability', 'Delegations', 'AI preferences', 'Notifications', 'Security']
 
 test('loads at /me with the six section tabs, and nothing fails', async ({ page }) => {
-  const problems: string[] = []
-  page.on('pageerror', (e) => problems.push(String(e)))
-  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
-  const failed: string[] = []
-  page.on('requestfailed', (r) => failed.push(r.url()))
-
   await page.goto('/')
   await expect(page).toHaveURL(/\/me$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible()
@@ -36,8 +28,8 @@ test('loads at /me with the six section tabs, and nothing fails', async ({ page 
   // The remote draws no frame of its own (the shell's sidebar, header and user menu).
   await expect(page.getByRole('banner')).toHaveCount(0)
   expect(await csp(page)).toEqual([])
-  expect(failed).toEqual([])
-  expect(problems).toEqual([])
+  expect(seen.failed).toEqual([])
+  expect(seen.errors).toEqual([])
 })
 
 test('reads its runtime configuration and serves the remote entry', async ({ page, request }) => {

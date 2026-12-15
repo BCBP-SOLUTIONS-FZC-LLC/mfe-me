@@ -8,6 +8,7 @@ export default defineConfig({
     happyDom: { url: 'http://localhost:5007/' },
   },
   setupFiles: ['./test/setup.ts'],
+  // test/smoke needs a running image: `npm run test:smoke` (rstest.smoke.config.ts), never `npm test`.
   include: ['test/{unit,integration,contract,e2e}/**/*.test.{ts,tsx}'],
   coverage: {
     provider: 'istanbul',

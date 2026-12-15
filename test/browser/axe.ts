@@ -9,7 +9,8 @@ export type Violation = { id: string; impact: string | null; help: string; targe
 
 /** WCAG 2.1 A/AA violations on the page as it is now, one entry per rule with the failing nodes. */
 export async function wcagViolations(page: Page): Promise<Violation[]> {
-  await page.addScriptTag({ content: axeSource })
+  // Evaluated through the protocol, not as a script tag: the page's CSP (script-src 'self') rightly refuses an inline script.
+  await page.evaluate(`${axeSource}\n;undefined`)
   return page.evaluate(async () => {
     const axe = (window as unknown as { axe: { run: (ctx: Document, o: unknown) => Promise<{ violations: { id: string; impact: string | null; help: string; nodes: { target: string[] }[] }[] }> } }).axe
     const result = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] } })

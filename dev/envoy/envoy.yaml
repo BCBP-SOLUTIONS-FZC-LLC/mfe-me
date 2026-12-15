@@ -1,0 +1,43 @@
+# The local gateway: Envoy in front of the mock IAM (docker-compose.yml). It stands in for the platform gateway, which
+# authenticates and adds the tenant headers; locally web-shell's dev server adds those, so Envoy passes requests and
+# headers through untouched. Listens on 8080 (published as 5090). Only the routes `mfe-me` calls are forwarded (the IAM
+# API and the signature bucket's PUT); anything else is a 404 here, as it would be at the real gateway.
+admin:
+  address: { socket_address: { address: 127.0.0.1, port_value: 9901 } }
+static_resources:
+  listeners:
+    - name: gateway
+      address: { socket_address: { address: 0.0.0.0, port_value: 8080 } }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                '@type': type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: iam_gateway
+                generate_request_id: true
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      '@type': type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+                route_config:
+                  name: iam
+                  virtual_hosts:
+                    - name: iam
+                      domains: ['*']
+                      routes:
+                        - match: { prefix: '/api/v1/' }
+                          route: { cluster: iam, timeout: 30s }
+                        - match: { prefix: '/__bucket/' }
+                          route: { cluster: iam, timeout: 30s }
+                        - match: { prefix: '/' }
+                          direct_response: { status: 404 }
+  clusters:
+    - name: iam
+      type: STRICT_DNS
+      connect_timeout: 2s
+      load_assignment:
+        cluster_name: iam
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address: { socket_address: { address: iam, port_value: 5090 } }

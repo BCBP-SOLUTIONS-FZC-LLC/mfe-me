@@ -1,0 +1,54 @@
+# Local stack for My account. Everything runs from public images; no GitHub Packages token is needed to run it.
+# web-shell and Keycloak are NOT here: they run on the host (web-shell: `npm run keycloak:dev`, then `npm run dev`;
+# Keycloak keeps port 8080).
+#
+#   npm run build                                              # the remote, into dist/
+#   docker compose up -d                                       # the remote and the mock IAM
+#   (cd ../web-shell && DEV_API_URL=http://localhost:5090 npm run dev)
+#   open http://localhost:5001                                 # My account at /t/<slug>/me
+#
+# There is no real IAM service here: `iam` is the repo's fake (dev/mock-iam, the one the e2e tests and the harness use),
+# behind a local gateway (Envoy). It has no authentication (whoever calls is "Ada") and keeps state in memory.
+#
+# Ports: the remote 5007 (ME_PORT overrides; stop `npm run dev` of this repo first, it uses the same port), the gateway
+# 5090 (GATEWAY_PORT overrides; it is the port web-shell proxies to).
+services:
+  # The local gateway: Envoy in front of the mock IAM, on the host port web-shell proxies to (5090). Config in
+  # dev/envoy/envoy.yaml. Only the IAM API and the signature bucket's PUT are forwarded.
+  gateway:
+    image: envoyproxy/envoy:v1.34.1
+    command: ['-c', '/etc/envoy/envoy.yaml']
+    ports:
+      - '${GATEWAY_PORT:-5090}:8080'
+    volumes:
+      - ./dev/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+    depends_on:
+      - iam
+    restart: unless-stopped
+
+  # The built remote behind the image's own nginx config (SPA rule, CORS on remoteEntry.js, the CSP).
+  # `npm run build` first; source maps in dist/ are not served. For the real image: docker build with
+  # --secret id=npm_token,env=NODE_AUTH_TOKEN (needs read:packages).
+  me-remote:
+    image: nginxinc/nginx-unprivileged:1.31-alpine
+    ports:
+      - '${ME_PORT:-5007}:8080'
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/security-headers.conf:/etc/nginx/security-headers.conf:ro
+      - ./nginx/document-headers.conf:/etc/nginx/document-headers.conf:ro
+      - ./dist:/usr/share/nginx/html:ro
+    restart: unless-stopped
+
+  # DEV ONLY: the fake IAM (User Profile, Delegation, Org & Membership read-only, and the signature bucket's PUT).
+  # Node 26 runs the TypeScript directly, as `npm run dev:mock-iam` does.
+  iam:
+    image: node:26-alpine
+    working_dir: /app
+    command: ['node', 'dev/mock-iam/server.ts']
+    environment:
+      MOCK_IAM_PORT: '5090'
+    # Not published: the gateway above is the way in.
+    volumes:
+      - ./dev/mock-iam:/app/dev/mock-iam:ro
+    restart: unless-stopped

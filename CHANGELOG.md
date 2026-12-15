@@ -8,6 +8,11 @@ All notable changes to this remote are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added (2026-12-15 — OWASP Dependency-Check)
+
+- **OWASP Dependency-Check.** New `Validate / Dependencies` workflow (`validate-dependencies.yml`, `.github/scripts/dependency-check.sh`), as in mfe-workflow-designer: Dependency-Check 12.1.3 (pinned, SHA-256 checked) scans `package-lock.json` production dependencies and blocks at CVSS 7 or higher. Runs in CI and release, gates the push and the release build, and shows in the PR summary. Needs the `NVD_API_KEY` secret. Suppressions only in `config/dependency-check-suppressions.xml` with reason, owner and expiry.
+- **Trivy dependency scan.** CI and release scan `package-lock.json` (production dependencies) with Trivy, since the nginx image scan cannot see the bundled npm packages. Same gate and `.trivyignore` as the image scan; results go to the Security tab under `trivy-deps` (CI) and `release-trivy-deps` (release). The CI image results now upload under `trivy-image`.
+
 ### Changed (2026-11-28 — input fields)
 
 - Input, select and textarea fields have no background fill, and their placeholder text is lighter.

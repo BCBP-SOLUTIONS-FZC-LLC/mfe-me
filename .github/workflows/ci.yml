@@ -6,13 +6,15 @@
 #   build-image ────────┤──► trivy ──────┐
 #                       │   smoke ───────┤──► pr-summary (PR events only)
 #                       └────────────────┤──► push       (push events only, needs quality too)
-#   validate-quality ───────────────────┘
+#   validate-quality ───────────────────┤
+#   validate-dependencies (OWASP) ──────┘
 #
 # build-image lints the Dockerfile (Hadolint + .dockerignore check) as its
 # first steps, before the expensive build — a lint failure never starts the
 # build, and there's no separate lint-dockerfile job to pay a job-minute for.
 # validate-test runs the typecheck and production build and gates trivy/smoke.
 # validate-quality gates push/release only (audit + supply-chain checks).
+# validate-dependencies (OWASP Dependency-Check, CVSS >= 7) gates push/release too.
 # pr-summary posts a status table on pull_request events (skipped if upstream jobs fail).
 #
 # paths-ignore skips this entire pipeline for commits that only touch Markdown.
@@ -52,6 +54,13 @@ jobs:
   validate-quality:
     name: Validate / Quality
     uses: ./.github/workflows/validate-quality.yml
+    secrets: inherit
+
+  # OWASP Dependency-Check on package-lock.json, blocking at CVSS 7 (needs
+  # NVD_API_KEY); runs in parallel, as in commercial-billing-service.
+  validate-dependencies:
+    name: Validate / Dependencies
+    uses: ./.github/workflows/validate-dependencies.yml
     secrets: inherit
 
   # Critical journeys and WCAG 2.1 AA (axe-core) in Chromium against the production build of the
@@ -206,6 +215,45 @@ jobs:
           trivyignores: .trivyignore
           cache-dir: /tmp/trivy-cache
 
+      # The image is nginx + a bundled dist/, so the image scan cannot see the
+      # npm packages (unlike a Go binary, which embeds its module list). Scan
+      # package-lock.json directly: production deps only (Trivy skips dev deps
+      # by default), same severity gate and .trivyignore as the image scan.
+      - name: Trivy dependency scan — package-lock.json
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          skip-dirs: node_modules
+          format: table
+          exit-code: '1'
+          severity: CRITICAL,HIGH,UNKNOWN
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          cache-dir: /tmp/trivy-cache
+
+      - name: Trivy dependency scan — SARIF
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          skip-dirs: node_modules
+          format: sarif
+          output: trivy-deps.sarif
+          exit-code: '0'
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          cache-dir: /tmp/trivy-cache
+
+      - name: Upload dependency SARIF to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v4.39.4
+        continue-on-error: true
+        with:
+          sarif_file: trivy-deps.sarif
+          category: trivy-deps
+
       - name: Trivy scan — SARIF upload
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -222,6 +270,7 @@ jobs:
         continue-on-error: true
         with:
           sarif_file: trivy-results.sarif
+          category: trivy-image
 
       - name: Trivy SBOM — CycloneDX
         uses: aquasecurity/trivy-action@v0.36.0
@@ -285,7 +334,7 @@ jobs:
   pr-summary:
     name: PR summary
     runs-on: ubuntu-latest
-    needs: [validate-test, validate-quality, build-image, trivy, smoke]
+    needs: [validate-test, validate-quality, validate-dependencies, build-image, trivy, smoke]
     if: github.event_name == 'pull_request'
     timeout-minutes: 5
     permissions:
@@ -312,7 +361,7 @@ jobs:
   push:
     name: Push image → GHCR
     runs-on: ubuntu-latest
-    needs: [validate-test, trivy, smoke, validate-quality, browser]
+    needs: [validate-test, trivy, smoke, validate-quality, validate-dependencies, browser]
     if: github.event_name == 'push'
     timeout-minutes: 25
     permissions:

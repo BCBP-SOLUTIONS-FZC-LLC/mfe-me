@@ -19,6 +19,6 @@ export const btnOutline =
   'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-aura-border bg-aura-surface px-3 py-1.5 text-sm font-medium text-aura-text transition-colors hover:bg-aura-hover disabled:cursor-not-allowed disabled:opacity-50'
 /** The compact destructive button: the size of btnOutline, in the danger fill (Remove in a row). */
 export const btnDangerSm =
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-[var(--shell-danger-bg,#f03773)] bg-[var(--shell-danger-bg,#f03773)] px-3 py-1.5 text-sm font-medium text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-[var(--shell-danger-bg,#cf2468)] bg-[var(--shell-danger-bg,#cf2468)] px-3 py-1.5 text-sm font-medium text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50'
 export const btnDanger =
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--shell-danger-bg,#f03773)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--shell-danger-bg,#cf2468)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50'

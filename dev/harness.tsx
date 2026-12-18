@@ -8,6 +8,7 @@
 // delegations to list), nomodels=1 (no model list configured).
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
+import './harness-tokens.css'
 import App from '../src/app/App'
 import { startPlatform } from '../test/fixtures/platform'
 import { ALAN, BUCKET, ENG, GRACE, ME, createFakeIamServer } from './mock-iam/core'

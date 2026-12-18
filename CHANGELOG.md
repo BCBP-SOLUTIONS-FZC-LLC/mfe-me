@@ -8,6 +8,11 @@ All notable changes to this remote are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Fixed (2026-12-18 — danger button contrast)
+
+- **The harness has the Aura tokens again.** The shell's master CSS provides them in production, but `npm run dev:harness` (and so the browser suite) has no shell: primary buttons had no fill and failed contrast. `dev/harness-tokens.css` (dev only, not in the remote build) restores them. *(Previously: tokens were in the removed `src/app/styles/aura.css`.)*
+- **The danger buttons meet WCAG AA contrast.** The fallback for `--shell-danger-bg` in `btnDangerSm` and `btnDanger` (`src/presentation/components/styles.ts`) is `#cf2468` (5.1:1 with white text); it was `#f03773` (3.8:1), which failed axe in the browser suite in both themes. The shell's own value still wins when the shell provides one. *(Previously: `#f03773`.)*
+
 ### Changed (2026-12-18 — shell master CSS)
 
 - **Tokens and component classes come from web-shell's master CSS, and the look is shared across the remote.** `src/app/styles/aura.css`, `daisyAuraBridge.css` and the daisyUI plugin are removed, and the Tailwind config matches the other apps. Cards share the All tenders shadow, and button colours come from shell variables. Files: `src/app/styles/index.css`, `tailwind.config.js`, `src/presentation/components/{styles.ts,ListEditor.tsx,identity/AvailabilityDot.tsx}`, `src/presentation/pages/profile/SignatureCard.tsx`. *(Previously: this remote carried its own Aura token and daisyUI bridge files.)* Covered by the existing browser and unit tests; no new test.

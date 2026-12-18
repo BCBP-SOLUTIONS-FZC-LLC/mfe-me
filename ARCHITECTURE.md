@@ -63,6 +63,9 @@ page  →  feature hook (TanStack Query)  →  use case.execute()  →  port (do
 - **Credentials are name → value text**, not lists: that is what the Swagger types ([implementation-notes](docs/lld/implementation-notes.md)).
 - **Message colours are `text-status-*` and `notice`**, not daisyUI's `text-error`/`alert-soft`: the latter failed WCAG AA contrast in the browser suite.
 - **`/users:batch` is sent as `users%3Abatch`** (the SDK's route templates read `:batch` as a parameter); unproven through the gateway.
+- **Free-string wire values are read tolerantly.** `source`, `status`, `scope` and a notification channel are free strings in the Swagger; an unknown value becomes a safe default (or, for a channel, is carried unseen and sent back on save) so one new server value cannot blank a page or erase data. A required ID or version still fails the read.
+- **`Dialog` keeps a stack of open dialogs** so Escape closes only the top one; `ProfileCard` has a local `Refusal` error so its own catalogue sentences are told apart from server errors, whose `message` is never shown.
+- **The AI limits per item (500, 1000) are stricter than the Swagger on purpose;** the counts, model length and tones are the Swagger's (`test/contract/pin.test.ts`).
 - **A saved time zone the browser does not know** shows dates in the browser's zone instead of failing the page.
 
 ## Testing
@@ -73,7 +76,7 @@ page  →  feature hook (TanStack Query)  →  use case.execute()  →  port (do
 | `test/contract` | Every adapter call against a vendored, SHA-256-pinned copy of the three IAM Swagger files; tripwires for the known gaps |
 | `test/integration` | The built `remoteEntry.js` through a shell share scope: only the shell's modules, SRI on every chunk |
 | `test/e2e` | The LLD §14 flows through the whole `App` against a fake IAM and fake storage **at the network**, held to the Swagger by the contract harness |
-| `test/unit/a11y` | axe-core over every screen and dialog state (WCAG 2.1 A, AA, best practice; not colour contrast) |
+| `test/unit/a11y` | axe-core over every screen and dialog state (WCAG 2.1 A, AA, best practice; not colour contrast); accessible names of row buttons, the picker and counters are asserted in the page and component tests |
 | `test/browser` | Chromium: the production standalone page (no CSP violation, routes, narrow width) and, through the dev harness (`dev/harness.tsx`, mock session + fake IAM), every real screen with data, the dialogs, errors, the saved line, the read-only notice and the cropper: WCAG 2.1 A/AA with colour contrast in both themes, no sideways scroll at 360 px |
 | `test/smoke` | GET-only (`npm run test:smoke`): the served image or a deployment: SPA rule, `remoteEntry.js` and its integrity, `runtime.json`, headers, exact 404s |
 
@@ -81,4 +84,4 @@ Gate: 95% of statements, branches, functions and lines, every `src/domain` file 
 
 ## What is not proven
 
-The adapters conform to the pinned Swagger but have never met a running IAM service. The remote has been loaded by a real web-shell build in Chromium under the production CSP (web-shell's `test/browser/me.spec.ts`, run with `ME_DIST=../mfe-me/dist`, 2026-11-26; Firefox and WebKit not run), with no IAM data behind it. Screens behind a session are tested in happy-dom (and axe) and, for contrast and layout, in Chromium through the dev harness; the harness has no CSP. The signature upload has not run against a real bucket: the CSP and CORS prerequisites (ADR 0006) are deployment work. Browser tests run in Chromium only.
+The adapters conform to the pinned Swagger but have never met a running IAM service. The remote has been loaded by a real web-shell build in Chromium under the production CSP (web-shell's `test/browser/me.spec.ts`, run with `ME_DIST=../mfe-me/dist`, 2026-11-26; Firefox and WebKit not run), with no IAM data behind it. Screens behind a session are tested in happy-dom (and axe) and, for contrast and layout, in Chromium through the dev harness; the harness has no CSP. The signature upload has not run against a real bucket: the CSP and CORS prerequisites (ADR 0006) are deployment work. Browser tests run in Chromium only. The three codes `INVALID_OOO_WINDOW`, `OOO_WINDOW_CONFLICT` and `UNKNOWN_MODEL` are not in the Swagger (LLD §15 #22), and keyboard focus visibility has no browser test.

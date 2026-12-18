@@ -28,6 +28,7 @@ const FAILURE_KEYS = {
   'event-type-too-long': 'notifications.err.tooLong',
   'channel-invalid': 'notifications.err.channel',
   'urgency-invalid': 'notifications.err.urgency',
+  'too-many-rows': 'notifications.err.tooMany',
   'no-change': 'notifications.err.noChange',
 } as const satisfies Record<NotificationFailure, string>
 
@@ -59,7 +60,7 @@ export default function NotificationPreferencesPage() {
       <h1 className="text-xl font-semibold">{t('nav.notifications')}</h1>
       <ReadOnlyNotice />
       {query.isError && <LoadFailed message={t('notifications.failed')} error={query.error} onRetry={() => void query.refetch()} />}
-      {query.isPending && <p>{t('common.loading')}</p>}
+      {query.isPending && <p role="status">{t('common.loading')}</p>}
       {query.data && <NotificationForm saved={query.data} />}
     </section>
   )

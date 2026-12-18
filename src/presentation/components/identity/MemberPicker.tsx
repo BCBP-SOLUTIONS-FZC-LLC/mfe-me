@@ -27,11 +27,11 @@ export default function MemberPicker({ label, value, onChange, excludeUserId, di
   const shown = needle ? rows.filter((r) => r.name.toLowerCase().includes(needle) || r.userId === value) : rows
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={`${id}-filter`} className="text-sm font-medium text-aura-text">
+      <label htmlFor={id} className="text-sm font-medium text-aura-text">
         {label}
       </label>
       <input id={`${id}-filter`} className={input} type="search" placeholder={t('picker.filter')} value={filter} disabled={disabled} onChange={(e) => setFilter(e.target.value)} aria-label={t('picker.filterLabel')} />
-      <select id={id} aria-label={label} className={input} value={value} disabled={disabled} aria-invalid={error ? true : undefined} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} className={input} value={value} disabled={disabled} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} onChange={(e) => onChange(e.target.value)}>
         <option value="">{list.isPending ? t('common.loading') : t('picker.empty')}</option>
         {shown.map((r) => (
           <option key={r.userId} value={r.userId}>
@@ -39,8 +39,9 @@ export default function MemberPicker({ label, value, onChange, excludeUserId, di
           </option>
         ))}
       </select>
+      <p aria-live="polite" className="sr-only">{needle ? t('picker.count', { count: shown.length }) : ''}</p>
       {list.isError && <p role="alert" className="text-sm text-status-error">{t('picker.failed')}</p>}
-      {error && <p role="alert" className="text-sm text-status-error">{error}</p>}
+      {error && <p id={`${id}-error`} role="alert" className="text-sm text-status-error">{error}</p>}
       {list.hasNextPage && (
         <button type="button" className={`${btnOutline} self-start`} disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
           {t('picker.loadMore')}

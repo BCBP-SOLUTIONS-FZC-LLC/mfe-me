@@ -25,5 +25,7 @@ export interface LlmPreferencesUpdate {
 export interface NotificationPreference {
   readonly eventType: string
   readonly channels: readonly Channel[]
+  /** Channel codes the service holds that this remote does not know. Never shown; carried so that a save does not delete them. */
+  readonly unknownChannels?: readonly string[]
   readonly urgencyThreshold: Urgency
 }

@@ -43,6 +43,9 @@ function fieldOf(path: string): FieldName | undefined {
   return name === 'display_name' ? 'displayName' : name === 'job_title' ? 'jobTitle' : name === 'phone' || name === 'timezone' || name === 'locale' ? name : undefined
 }
 
+/** A refusal by this form's own rules: its message is already a catalogue sentence. Any other error is shown through `problemText`, never by its `message`. */
+class Refusal extends Error {}
+
 export default function ProfileCard({ profile, onReload }: { profile: MyProfile; onReload: () => Promise<void> }) {
   const t = useT(APP_ID)
   const id = useId()
@@ -70,7 +73,7 @@ export default function ProfileCard({ profile, onReload }: { profile: MyProfile;
     const row = /^credentials\[(\d+)]$/.exec(at ?? '')
     if (row) setRowErrors({ [Number(row[1])]: text })
     else if (at && at !== 'credentials') setErrors({ [at]: text })
-    else setFailure(new Error(text))
+    else setFailure(new Refusal(text))
   }
 
   const handleFailure = (error: unknown) => {
@@ -189,7 +192,7 @@ export default function ProfileCard({ profile, onReload }: { profile: MyProfile;
         <CredentialsEditor rows={draft.credentials} onChange={(credentials: CredentialRow[]) => edit({ credentials })} errors={rowErrors} disabled={!canWrite} />
         {failure !== undefined && (
           <div role="alert" className="flex flex-wrap items-center gap-2 text-status-error">
-            <span>{failure instanceof Error && !('status' in failure) ? failure.message : problemText(failure)}</span>
+            <span>{failure instanceof Refusal ? failure.message : problemText(failure)}</span>
             <ProblemDetails error={failure} />
           </div>
         )}

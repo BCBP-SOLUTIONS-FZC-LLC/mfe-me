@@ -8,9 +8,9 @@ A **private Module Federation remote** (`"private": true`) built with Rsbuild an
 
 It holds the member's own screens: **G1** profile and signature, **G2** availability, **G3** my delegations (create, extend, reassign, cancel), **G4** AI preferences, **G5** notification preferences, **G6** security (links to the Keycloak account console). Every check in the UI is a **hint**: IAM and the gateway decide. Nothing here acts on another user (that is `mfe-admin`).
 
-Node 26 (`.nvmrc`), TypeScript, React 19, React Router 7, TanStack Query 5, Tailwind 4 + daisyUI 5 (Aura tokens in `src/app/styles/aura.css`), **Rsbuild 2 (Rspack), no Vite**, **Rstest** (not Vitest; ADR 0005), Playwright + axe. Platform packages from **GitHub Packages** (`.npmrc`, `NODE_AUTH_TOKEN` with `read:packages`): `frontend-sdk`, `webpack-preset`, `eslint-plugin`, **`1.0.0-alpha.10`, pinned exactly and on one version**, never newer than web-shell's.
+Node 26 (`.nvmrc`), TypeScript, React 19, React Router 7, TanStack Query 5, Tailwind 4 + daisyUI 5 (Aura tokens in `src/app/styles/aura.css`), **Rsbuild 2 (Rspack), no Vite**, **Rstest** (not Vitest; ADR 0005), Playwright + axe. Platform packages from **GitHub Packages** (`.npmrc`, `NODE_AUTH_TOKEN` with `read:packages`): `frontend-sdk`, `webpack-preset`, `eslint-plugin`, **`1.0.0-alpha.12`, pinned exactly and on one version**, never newer than web-shell's.
 
-**Status:** not released; screens G1–G6 built and tested. Nothing is committed beyond the baseline. Read `docs/lld/implementation-notes.md` before trusting `docs/lld/mfe-me-lld.md` on a detail: the build departs from the LLD in places (the Swagger wins for wire shapes).
+**Status:** not released; screens G1–G6 built and tested; dependencies current (2026-12-18). Nothing is committed beyond the baseline. Read `docs/lld/implementation-notes.md` before trusting `docs/lld/mfe-me-lld.md` on a detail: the build departs from the LLD in places (the Swagger wins for wire shapes).
 
 ## Commands
 
@@ -41,6 +41,8 @@ npm run test:smoke         # GET-only, needs SMOKE_BASE_URL (test/smoke/README.m
 - **Rules before writes**: `domain/rules/me-rules.ts` plans each request, validating only what the user changed; the service re-checks. A new rule gets both-path tests in `rule-paths.test.ts`.
 - **Locking and idempotency**: `expected_version` / `record_version` from the last read; a `409` opens a conflict dialog, never a retry. DLG-2's `Idempotency-Key` is kept across retries of one submission and renewed after a change.
 - **The signature upload URL** is a bearer credential: never logged, shown, stored, or put in an error or a metric label. The preview is a `data:` URL (the CSP allows no `blob:` images).
+- **Wire values the Swagger leaves free** (`source`, `status`, `scope`, channels) are read with `oneOfOr` (a safe default), never `oneOf`, so one new server value cannot blank a page. A notification channel this remote does not know is kept in `unknownChannels` and sent back on save: a PUT replaces the list.
+- **Accessible names:** a button repeated per row names its row (`delegations.*For`, `list.removeItem`); a loading line is `role="status"`; `Dialog` is stack-aware (Escape closes the top one). Fields keep the solid `focus:ring-2`.
 - **Metrics** are Tier 3 `iam_me_*` only; add a value to `domain/events/me-events.ts` and `docs/observability/metrics.md` together (`metrics.test.tsx` checks).
 - **A new folder** must fit `docs/adr/0007-constitution-folder-mapping.md` (`structure.test.ts`).
 - **CHANGELOG.md**: a change under `src/`, dependencies, `Dockerfile`, `nginx/`, `rsbuild.config.ts` or `index.html` adds a line under `[Unreleased]` (CI checks it).

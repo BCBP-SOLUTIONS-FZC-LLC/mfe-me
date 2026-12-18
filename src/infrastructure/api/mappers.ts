@@ -13,7 +13,7 @@ import { parseCursor } from '../../domain/value-objects/Cursor'
 import { parseInstant } from '../../domain/value-objects/Instant'
 import { recordVersion } from '../../domain/value-objects/RecordVersion'
 import { AVAILABILITY, CHANNELS, DELEGATION_SCOPES, DELEGATION_STATUSES, DEPARTMENT_LEVELS, URGENCY, USER_SOURCES, USER_STATUSES, WRITING_TONES, type Channel } from '../../domain/vocabulary'
-import { MappingError, arrayOrEmpty, boolean, integer, object, oneOf, optBoolean, optInteger, optString, string, type Json } from './readers'
+import { MappingError, arrayOrEmpty, boolean, integer, object, oneOf, oneOfOr, optBoolean, optInteger, optString, string, type Json } from './readers'
 
 const version = (o: Json, key: string, path: string) => {
   try {
@@ -69,8 +69,10 @@ export function toMyProfile(body: unknown, path = 'user'): MyProfile {
     timezone: optString(o, 'timezone') ?? '',
     locale: optString(o, 'locale') ?? '',
     credentials: credentials(o['credentials'], `${path}.credentials`),
-    source: oneOf(o, 'source', USER_SOURCES, path),
-    status: oneOf(o, 'status', USER_STATUSES, path),
+    // A free string in the Swagger: a source this remote does not know reads as local (no directory-override UI).
+    source: oneOfOr(o, 'source', USER_SOURCES, 'local'),
+    // A free string in the Swagger: the member is looking at their own profile, so an unknown status reads as active.
+    status: oneOfOr(o, 'status', USER_STATUSES, 'active'),
     provisional: optBoolean(o, 'provisional') === true,
     ...(availability ? { availability } : {}),
     recordVersion: version(o, 'record_version', path),
@@ -88,7 +90,8 @@ export function toUserSummary(body: unknown, path = 'user'): UserSummary {
     displayName: string(o, 'display_name', path),
     email: string(o, 'email', path),
     ...(job ? { jobTitle: job } : {}),
-    status: oneOf(o, 'status', USER_STATUSES, path),
+    // An unknown status reads as disabled: safer than offering someone the service does not describe.
+    status: oneOfOr(o, 'status', USER_STATUSES, 'disabled'),
     ...(availability ? { availability: availability.status } : {}),
     provisional: optBoolean(o, 'provisional') === true,
     recordVersion: version(o, 'record_version', path),
@@ -175,13 +178,16 @@ export function toNotificationPreferences(body: unknown): NotificationPreference
     const path = `notificationPreferences.preferences[${i}]`
     const o = object(v, path)
     // The channel list is a free string in the Swagger: a code this remote does not know is left out, not shown raw.
-    const channels = strings(o['channels'], `${path}.channels`).filter((c): c is Channel => (CHANNELS as readonly string[]).includes(c))
-    return { eventType: string(o, 'event_type', path), channels, urgencyThreshold: oneOf(o, 'urgency_threshold', URGENCY, path) }
+    // It is not shown, but it is kept and sent back on a save: the PUT replaces the list, and a save must not erase it.
+    const all = strings(o['channels'], `${path}.channels`)
+    const channels = all.filter((c): c is Channel => (CHANNELS as readonly string[]).includes(c))
+    const unknown = all.filter((c) => !(CHANNELS as readonly string[]).includes(c))
+    return { eventType: string(o, 'event_type', path), channels, ...(unknown.length > 0 ? { unknownChannels: unknown } : {}), urgencyThreshold: oneOf(o, 'urgency_threshold', URGENCY, path) }
   })
 }
 
 export const toNotificationPreferencesBody = (list: readonly NotificationPreference[]): Json => ({
-  preferences: list.map((p) => ({ event_type: p.eventType, channels: [...p.channels], urgency_threshold: p.urgencyThreshold })),
+  preferences: list.map((p) => ({ event_type: p.eventType, channels: [...p.channels, ...(p.unknownChannels ?? [])], urgency_threshold: p.urgencyThreshold })),
 })
 
 export const toPresignBody = (r: PresignRequest): Json => ({ content_type: r.contentType, byte_size: r.byteSize })
@@ -219,13 +225,15 @@ export function toDelegation(body: unknown, path = 'delegation'): Delegation {
     delegationId: string(o, 'delegation_id', path),
     delegatorId: string(o, 'delegator_id', path),
     delegateId: string(o, 'delegate_id', path),
-    scope: oneOf(o, 'scope', DELEGATION_SCOPES, path),
+    // A free string in the Swagger: a scope this remote does not know reads as `tender`, which the list shows as "other".
+    scope: oneOfOr(o, 'scope', DELEGATION_SCOPES, 'tender'),
     ...(scopeId ? { scopeId } : {}),
     ...(startsAt ? { startsAt } : {}),
     ...(endsAt ? { endsAt } : {}),
     ...(reviewDueAt ? { reviewDueAt } : {}),
     ...(reviewWindowDays !== undefined ? { reviewWindowDays } : {}),
-    status: oneOf(o, 'status', DELEGATION_STATUSES, path),
+    // A free string in the Swagger: DLG-3 says a cancelled delegation becomes `cancelled`, and any other unknown value is not live either.
+    status: oneOfOr(o, 'status', DELEGATION_STATUSES, 'ended'),
     recordVersion: version(o, 'record_version', path),
   }
 }
@@ -278,7 +286,8 @@ export function toMemberPage(body: unknown): MemberPage {
     members: arrayOrEmpty(o['items'], 'members.items').map((v, i) => {
       const path = `members.items[${i}]`
       const m = object(v, path)
-      return { userId: string(m, 'user_id', path), status: oneOf(m, 'status', ['active', 'suspended'] as const, path) }
+      return { userId: string(m, 'user_id', path), // A free string in the Swagger (the membership enum also has `left`): anything but `active` is not offered in a picker.
+      status: oneOfOr(m, 'status', ['active', 'suspended'] as const, 'suspended') }
     }),
     ...(next ? { nextCursor: next } : {}),
   }

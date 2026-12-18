@@ -52,6 +52,8 @@ export default function DelegationList({ delegations, now, actions }: { delegati
           {delegations.map((d) => {
             const target = delegationLabel(d)
             const review = reviewState(d, now)
+            const person = profiles.of(d.delegateId)
+            const who = person?.state === 'found' ? person.user.displayName : t('identity.nameUnavailable')
             return (
               <tr key={d.delegationId} className={tr}>
                 <td className={td}>
@@ -81,14 +83,14 @@ export default function DelegationList({ delegations, now, actions }: { delegati
                 <td className={td}>
                   <div className="flex flex-wrap gap-2">
                     {isOpenEnded(d) && (
-                      <button type="button" className={btnOutline} disabled={!actions.canWrite} onClick={() => actions.onExtend(d)}>
+                      <button type="button" className={btnOutline} disabled={!actions.canWrite} aria-label={t('delegations.extendFor', { name: who })} onClick={() => actions.onExtend(d)}>
                         {t('delegations.extend')}
                       </button>
                     )}
-                    <button type="button" className={btnOutline} disabled={!actions.canWrite} onClick={() => actions.onReassign(d)}>
+                    <button type="button" className={btnOutline} disabled={!actions.canWrite} aria-label={t('delegations.reassignFor', { name: who })} onClick={() => actions.onReassign(d)}>
                       {t('delegations.reassign')}
                     </button>
-                    <button type="button" className={btnOutline} disabled={!actions.canWrite} onClick={() => actions.onCancel(d)}>
+                    <button type="button" className={btnOutline} disabled={!actions.canWrite} aria-label={t('delegations.cancelFor', { name: who })} onClick={() => actions.onCancel(d)}>
                       {t('delegations.cancel')}
                     </button>
                   </div>

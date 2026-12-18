@@ -12,6 +12,7 @@
   "picker.filterLabel": "Filter members by name",
   "picker.empty": "Pick a colleague",
   "picker.loadMore": "Load more",
+  "picker.count": "{count} members shown",
   "picker.failed": "We couldn't load the members.",
   "picker.awayOption": "{name} (out of office)"
 }

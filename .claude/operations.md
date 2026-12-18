@@ -42,7 +42,7 @@ Registry: every `npm ci` uses a token with `packages: read` (`NODE_AUTH_TOKEN`).
 
 ## SDK upgrade checklist
 
-Use `/sdk-upgrade <version>`. All three packages to one exact version, the SDK peer range `^<version>`; **never newer than web-shell's** (upgrade the shell first; web-shell's CHANGELOG says what it serves). Then lint, arch-lint, typecheck, `test:ci`, `build`, `test:browser`; load the build in the real shell (`dev:mock-iam` + web-shell's `npm run dev`) and open each section; docs and a CHANGELOG entry.
+Use `/sdk-upgrade <version>`. All three packages to one exact version, the SDK peer range `^<version>`; **never newer than web-shell's** (upgrade the shell first; web-shell's CHANGELOG says what it serves). Then lint, arch-lint, typecheck, `test:ci`, `build`, `test:browser` (a new Playwright needs `npx playwright install chromium`); `npm audit`; load the build in the real shell (`dev:mock-iam` + web-shell's `npm run dev`) and open each section; docs and a CHANGELOG entry.
 
 ## Claude Code settings and hooks
 
@@ -54,4 +54,4 @@ Use `/sdk-upgrade <version>`. All three packages to one exact version, the SDK p
 
 Runbook: [`docs/runbooks/remote-load-failure.md`](../docs/runbooks/remote-load-failure.md) (the My account area does not load in web-shell).
 
-Subagents (`agents/`): `invariant-reviewer` (code invariants), `doc-sync-reviewer` (docs against code), `a11y-reviewer` (WCAG 2.1 AA, names, focus, contrast tokens), `contract-reviewer` (adapters, mappers and fakes against the pinned Swagger); pass each a diff file. Skills (`skills/`): `gate` (`scripts/run-gate.sh quick|full [--only …]`: typecheck, lint, arch-lint, contracts, tests with the coverage gate, and for `full` the build and Playwright; logs in a temp directory), `new-screen` (`scripts/scaffold.mjs`: page, feature hook, locale file and test, refusing to overwrite; the wiring is the checklist in its SKILL.md), `sdk-upgrade`, `stack-sync`. `settings.local.json` (untracked) holds a developer's own permissions.
+Subagents (`agents/`): `invariant-reviewer` (code invariants), `a11y-reviewer` (WCAG 2.1 AA, names, focus, contrast tokens), `contract-reviewer` (adapters, mappers and fakes against the pinned Swagger); pass each a diff file. Skills (`skills/`): `gate` (`scripts/run-gate.sh quick|full [--only …]`: typecheck, lint, arch-lint, contracts, tests with the coverage gate, and for `full` the build and Playwright; logs in a temp directory), `new-screen` (`scripts/scaffold.mjs`: page, feature hook, locale file and test, refusing to overwrite; the wiring is the checklist in its SKILL.md), `sdk-upgrade`, `stack-sync`. `settings.local.json` (untracked) holds a developer's own permissions.

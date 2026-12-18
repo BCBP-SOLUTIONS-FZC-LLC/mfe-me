@@ -15,6 +15,14 @@ export const ME_ACTIONS = [
   'cancel_delegation',
   'save_ai_preferences',
   'save_notification_preferences',
+  'mark_notification_read',
+  'mark_all_notifications_read',
+  'archive_notification',
+  'link_chat',
+  'unlink_chat',
+  'connect_integration',
+  'set_integration_channel',
+  'disconnect_integration',
 ] as const
 export type MeAction = (typeof ME_ACTIONS)[number]
 
@@ -34,6 +42,11 @@ export const LOAD_RESOURCES = [
   'role_labels',
   'ai_preferences',
   'notification_preferences',
+  'inbox',
+  'unread_count',
+  'my_channels',
+  'notification_types',
+  'integrations',
 ] as const
 export type LoadResource = (typeof LOAD_RESOURCES)[number]
 

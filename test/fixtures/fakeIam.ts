@@ -7,8 +7,10 @@ import type { Delegation, DelegationCreate, DelegationExtend, DelegationReassign
 import type { MemberRef, RoleLabel, TenantDepartment } from '../../src/domain/entities/directory'
 import type { LlmPreferences, LlmPreferencesUpdate, NotificationPreference } from '../../src/domain/entities/preferences'
 import type { MyProfile, ProfilePatch, UserSummary } from '../../src/domain/entities/profile'
+import type { InboxNotification, MyChannel, NotificationTypeInfo, TenantIntegration } from '../../src/domain/entities/notifications'
 import type { PresignedUpload } from '../../src/domain/entities/signature'
 import type { DelegationPort } from '../../src/domain/repositories/DelegationPort'
+import type { NotificationPort } from '../../src/domain/repositories/NotificationPort'
 import type { OrgDirectoryPort } from '../../src/domain/repositories/OrgDirectoryPort'
 import type { SignatureStoragePort } from '../../src/domain/repositories/SignatureStoragePort'
 import type { UserProfilePort } from '../../src/domain/repositories/UserProfilePort'
@@ -251,7 +253,68 @@ export function createFakeIam() {
     },
   }
 
-  return { state, calls, bodies, failNext, nameOf, ports: { userProfile, delegation, orgDirectory, signatureStorage } }
+  const inbox: { items: InboxNotification[]; channels: MyChannel[]; types: NotificationTypeInfo[]; integrations: TenantIntegration[]; consentUrl: string } = { items: [], channels: [], types: [], integrations: [], consentUrl: 'https://slack.com/oauth/v2/authorize?state=x' }
+  const notification: NotificationPort = {
+    async listInbox(query) {
+      gate('listInbox')
+      const items = inbox.items.filter((n) => !query.unreadOnly || !n.read)
+      return { items: structuredClone(items) }
+    },
+    async unreadCount() {
+      gate('unreadCount')
+      return inbox.items.filter((n) => !n.read).length
+    },
+    async markRead(id) {
+      gate('markRead')
+      inbox.items = inbox.items.map((n) => (n.id === id ? { ...n, read: true } : n))
+    },
+    async markAllRead() {
+      gate('markAllRead')
+      inbox.items = inbox.items.map((n) => ({ ...n, read: true }))
+    },
+    async archive(id) {
+      gate('archive')
+      inbox.items = inbox.items.map((n) => (n.id === id ? { ...n, archived: true } : n))
+    },
+    async listChannels() {
+      gate('listChannels')
+      return structuredClone(inbox.channels)
+    },
+    async relinkChat() {
+      gate('relinkChat')
+      return { url: inbox.consentUrl }
+    },
+    async confirmChat(provider) {
+      gate('confirmChat')
+      inbox.channels = [...inbox.channels.filter((c) => c.provider !== provider), { channel: 'chat', enabled: true, provider, linked: true }]
+    },
+    async unlinkChat(provider) {
+      gate('unlinkChat')
+      inbox.channels = inbox.channels.map((c) => (c.provider === provider ? { ...c, linked: false } : c))
+    },
+    async listTypes() {
+      gate('listTypes')
+      return structuredClone(inbox.types)
+    },
+    async listIntegrations() {
+      gate('listIntegrations')
+      return structuredClone(inbox.integrations)
+    },
+    async installIntegration() {
+      gate('installIntegration')
+      return { url: inbox.consentUrl }
+    },
+    async setDefaultChannel(provider, channel) {
+      gate('setDefaultChannel')
+      inbox.integrations = inbox.integrations.map((i) => (i.provider === provider ? { ...i, defaultChannel: channel } : i))
+    },
+    async disconnectIntegration(provider) {
+      gate('disconnectIntegration')
+      inbox.integrations = inbox.integrations.map((i) => (i.provider === provider ? { provider, connected: false } : i))
+    },
+  }
+
+  return { state, inbox, calls, bodies, failNext, nameOf, ports: { userProfile, delegation, orgDirectory, signatureStorage, notification } }
 }
 
 export type FakeIam = ReturnType<typeof createFakeIam>

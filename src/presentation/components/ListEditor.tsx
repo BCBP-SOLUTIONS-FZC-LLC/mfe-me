@@ -4,7 +4,7 @@
 import { useT } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
 import { useId } from 'react'
 import { APP_ID } from '../../shared/constants/app'
-import { btnOutline, input } from './styles'
+import { btnDangerSm, btnOutline, input } from './styles'
 
 export default function ListEditor({
   label,
@@ -48,7 +48,7 @@ export default function ListEditor({
             <span className={`w-16 shrink-0 pt-2 text-end text-xs ${over ? 'text-status-error' : 'text-aura-muted'}`}>
               {item.length}/{maxLength}
             </span>
-            <button type="button" className={btnOutline} onClick={() => onChange(items.filter((_, i) => i !== index))}>
+            <button type="button" className={btnDangerSm} onClick={() => onChange(items.filter((_, i) => i !== index))}>
               {t('list.remove')}
             </button>
           </div>

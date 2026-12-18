@@ -11,6 +11,7 @@ import type { ProblemReader } from '../../application/ports/problems'
 import type { MeTelemetry } from '../../application/ports/telemetry'
 import { createUseCases, type MeUseCases } from '../../application/use-cases'
 import type { DelegationPort } from '../../domain/repositories/DelegationPort'
+import type { NotificationPort } from '../../domain/repositories/NotificationPort'
 import type { OrgDirectoryPort } from '../../domain/repositories/OrgDirectoryPort'
 import type { SignatureStoragePort } from '../../domain/repositories/SignatureStoragePort'
 import type { UserProfilePort } from '../../domain/repositories/UserProfilePort'
@@ -28,6 +29,7 @@ export interface MeServices {
   readonly userProfile: UserProfilePort
   readonly delegation: DelegationPort
   readonly orgDirectory: OrgDirectoryPort
+  readonly notification: NotificationPort
   readonly signatureStorage: SignatureStoragePort
 }
 
@@ -50,9 +52,9 @@ export function useMeServices(): MeServices {
 
 /** The application layer's use cases, built over the injected ports (one set per provided services object). */
 export function useMeUseCases(): MeUseCases {
-  const { userProfile, delegation, orgDirectory, signatureStorage, images, hasher, telemetry } = useMeServices()
+  const { userProfile, delegation, orgDirectory, notification, signatureStorage, images, hasher, telemetry } = useMeServices()
   return useMemo(
-    () => createUseCases({ userProfile, delegation, orgDirectory, signatureStorage }, { images, hasher, telemetry }),
-    [userProfile, delegation, orgDirectory, signatureStorage, images, hasher, telemetry],
+    () => createUseCases({ userProfile, delegation, orgDirectory, notification, signatureStorage }, { images, hasher, telemetry }),
+    [userProfile, delegation, orgDirectory, notification, signatureStorage, images, hasher, telemetry],
   )
 }

@@ -62,6 +62,11 @@ export function createFakeIamServer(options: { check?: Check } = {}) {
     llm: undefined as Json | undefined,
     notifications: [] as Json[],
     delegations: [] as Json[],
+    // Notification service (shapes as the adapter infers them). Empty unless a caller seeds it (dev/harness.tsx does).
+    inbox: [] as Json[],
+    channels: [] as Json[],
+    types: [] as Json[],
+    integrations: [] as Json[],
     policy: { max_duration_days: 90, review_window_days: 90, record_version: 1 },
     users: new Map<string, Json>([
       [GRACE, { id: GRACE, display_name: 'Grace Hopper', email: 'grace@example.com', job_title: 'Admiral', source: 'local', status: 'active', record_version: 1 }],
@@ -298,6 +303,20 @@ export function createFakeIamServer(options: { check?: Check } = {}) {
         return json(200, { items: page, ...(start + size < all.length ? { next_cursor: String(start + size) } : {}) })
       },
     },
+    { method: 'GET', template: '/notifications', pattern: /^\/api\/v1\/notifications$/, handle: (_m, c) => json(200, { items: state.inbox.filter((n) => !n['archived_at'] && (!c.query.some(([k]) => k === 'unread') || !n['read_at'])) }) },
+    { method: 'GET', template: '/notifications/unread-count', pattern: /^\/api\/v1\/notifications\/unread-count$/, handle: () => json(200, { count: state.inbox.filter((n) => !n['read_at'] && !n['archived_at']).length }) },
+    { method: 'POST', template: '/notifications/read-all', pattern: /^\/api\/v1\/notifications\/read-all$/, handle: () => { for (const n of state.inbox) n['read_at'] ??= new Date().toISOString(); return json(204, undefined) } },
+    { method: 'POST', template: '/notifications/:id/read', pattern: /^\/api\/v1\/notifications\/[^/]+\/read$/, handle: (m) => { const n = state.inbox.find((x) => m[0]!.includes(`/${x['id']}/`)); if (n) n['read_at'] ??= new Date().toISOString(); return json(204, undefined) } },
+    { method: 'POST', template: '/notifications/:id/archive', pattern: /^\/api\/v1\/notifications\/[^/]+\/archive$/, handle: (m) => { const n = state.inbox.find((x) => m[0]!.includes(`/${x['id']}/`)); if (n) n['archived_at'] = new Date().toISOString(); return json(204, undefined) } },
+    { method: 'GET', template: '/me/channels', pattern: /^\/api\/v1\/me\/channels$/, handle: () => json(200, { items: state.channels }) },
+    { method: 'POST', template: '/me/chat-links/:provider/relink', pattern: /^\/api\/v1\/me\/chat-links\/[^/]+\/relink$/, handle: () => json(200, { url: 'https://slack.com/oauth/v2/authorize?state=mock' }) },
+    { method: 'POST', template: '/me/chat-links/:provider/confirm', pattern: /^\/api\/v1\/me\/chat-links\/[^/]+\/confirm$/, handle: (m) => { const p = m[0]!.split('/')[5]!; for (const c of state.channels) if (c['provider'] === p) c['linked'] = true; return json(204, undefined) } },
+    { method: 'DELETE', template: '/me/chat-links/:provider', pattern: /^\/api\/v1\/me\/chat-links\/[^/]+$/, handle: (m) => { const p = m[0]!.split('/')[5]!; for (const c of state.channels) if (c['provider'] === p) c['linked'] = false; return json(204, undefined) } },
+    { method: 'GET', template: '/notification-types', pattern: /^\/api\/v1\/notification-types$/, handle: () => json(200, { items: state.types }) },
+    { method: 'GET', template: '/tenant/integrations', pattern: /^\/api\/v1\/tenant\/integrations$/, handle: () => json(200, { items: state.integrations }) },
+    { method: 'POST', template: '/tenant/integrations/:provider/install', pattern: /^\/api\/v1\/tenant\/integrations\/[^/]+\/install$/, handle: () => json(200, { url: 'https://slack.com/oauth/v2/authorize?state=mock' }) },
+    { method: 'PUT', template: '/tenant/integrations/:provider/default-channel', pattern: /^\/api\/v1\/tenant\/integrations\/[^/]+\/default-channel$/, handle: (m, c) => { const p = m[0]!.split('/')[5]!; for (const i of state.integrations) if (i['provider'] === p) i['default_channel'] = (c.body as Json)['channel']; return json(204, undefined) } },
+    { method: 'DELETE', template: '/tenant/integrations/:provider', pattern: /^\/api\/v1\/tenant\/integrations\/[^/]+$/, handle: (m) => { const p = m[0]!.split('/')[5]!; for (const i of state.integrations) if (i['provider'] === p) { i['connected'] = false; delete i['default_channel']; delete i['workspace_name'] } return json(204, undefined) } },
     { method: 'GET', template: '/tenants/:id/departments', pattern: /^\/api\/v1\/tenants\/[^/]+\/departments$/, handle: () => json(200, { items: [{ department_id: ENG, code: 'ENG', name: 'Engineering', is_active: true, is_system: true, record_version: 1 }] }) },
     { method: 'GET', template: '/tenants/:id/roles', pattern: /^\/api\/v1\/tenants\/[^/]+\/roles$/, handle: () => json(200, { items: [{ role_code: 'approver', display_name: 'Lead approver', record_version: 1 }] }) },
   ]

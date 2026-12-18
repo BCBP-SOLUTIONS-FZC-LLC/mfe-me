@@ -1,7 +1,7 @@
 # The local gateway: Envoy in front of the mock IAM (docker-compose.yml). It stands in for the platform gateway, which
 # authenticates and adds the tenant headers; locally web-shell's dev server adds those, so Envoy passes requests and
 # headers through untouched. Listens on 8080 (published as 5090). Only the routes `mfe-me` calls are forwarded (the IAM
-# API and the signature bucket's PUT); anything else is a 404 here, as it would be at the real gateway.
+# API, the signature bucket's PUT, and notification-api's OAuth and webhook callbacks); anything else is a 404 here, as it would be at the real gateway.
 admin:
   address: { socket_address: { address: 127.0.0.1, port_value: 9901 } }
 static_resources:
@@ -29,6 +29,18 @@ static_resources:
                           route: { cluster: iam, timeout: 30s }
                         - match: { prefix: '/__bucket/' }
                           route: { cluster: iam, timeout: 30s }
+                        # notification-api's public callbacks. They sit OUTSIDE any jwt_authn filter: identity is proven by the
+                        # handler (HMAC state token, Slack signing secret, Bot Framework JWT), so a Bearer token must not be required.
+                        # This local config has no jwt_authn at all; the platform gateway must exempt these same prefixes.
+                        - match: { prefix: '/integrations/' }
+                          route: { cluster: notification_api, timeout: 30s }
+                        - match: { path: '/hooks/slack/events' }
+                          route: { cluster: notification_api, timeout: 10s }
+                        - match: { path: '/hooks/teams/messages' }
+                          route: { cluster: notification_api, timeout: 10s }
+                        # Mesh-only: never reachable from the edge.
+                        - match: { prefix: '/internal/' }
+                          direct_response: { status: 404 }
                         - match: { prefix: '/' }
                           direct_response: { status: 404 }
   clusters:
@@ -41,3 +53,14 @@ static_resources:
           - lb_endpoints:
               - endpoint:
                   address: { socket_address: { address: iam, port_value: 5090 } }
+    # notification-api (not part of this compose stack: the mock IAM answers /api/v1/notifications*, so only the
+    # OAuth and webhook callbacks above need this cluster, and they fail with 503 until a real service runs here).
+    - name: notification_api
+      type: STRICT_DNS
+      connect_timeout: 2s
+      load_assignment:
+        cluster_name: notification_api
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address: { socket_address: { address: notification-api, port_value: 8080 } }

@@ -16,9 +16,12 @@ import ReadOnlyNotice from '../components/ReadOnlyNotice'
 import SavedNotice from '../components/SavedNotice'
 import { btnOutline, btnPrimary, card, cardHeader, cardTitle, input } from '../components/styles'
 import { useMeAccess } from '../features/access/useMeAccess'
+import { useNotificationTypes } from '../features/notifications/useNotificationInbox'
 import { useNotificationPreferences, useSaveNotificationPreferences } from '../features/notifications/useNotificationPreferences'
 import { useMeServices } from '../features/services'
 import { useProblemText } from '../features/useProblemText'
+import ChatLinksCard from './notifications/ChatLinksCard'
+import NotificationsNav from './notifications/NotificationsNav'
 
 const CHANNEL_KEYS = { email: 'notifications.channel.email', sms: 'notifications.channel.sms', in_app: 'notifications.channel.inApp', push: 'notifications.channel.push' } as const satisfies Record<Channel, string>
 const URGENCY_KEYS = { any: 'notifications.urgency.any', normal: 'notifications.urgency.normal', high: 'notifications.urgency.high', critical: 'notifications.urgency.critical' } as const satisfies Record<Urgency, string>
@@ -55,25 +58,30 @@ function rowsOf(saved: readonly NotificationPreference[], configured: readonly s
 export default function NotificationPreferencesPage() {
   const t = useT(APP_ID)
   const query = useNotificationPreferences()
+  const types = useNotificationTypes()
+  const { options } = useMeServices()
+  // The service's list wins; the runtime flag is the fallback while it is empty or unreachable.
+  const fromService = types.data?.map((x) => x.code) ?? []
+  const configured = fromService.length > 0 ? fromService : options.notificationEventTypes
   return (
     <section className="flex flex-col gap-4" aria-busy={query.isPending || undefined}>
       <h1 className="text-xl font-semibold">{t('nav.notifications')}</h1>
+      <NotificationsNav />
       <ReadOnlyNotice />
       {query.isError && <LoadFailed message={t('notifications.failed')} error={query.error} onRetry={() => void query.refetch()} />}
-      {query.isPending && <p role="status">{t('common.loading')}</p>}
-      {query.data && <NotificationForm saved={query.data} />}
+      {(query.isPending || types.isPending) && <p role="status">{t('common.loading')}</p>}
+      {query.data && !types.isPending && <NotificationForm saved={query.data} configured={configured} />}
+      <ChatLinksCard />
     </section>
   )
 }
 
-function NotificationForm({ saved }: { saved: readonly NotificationPreference[] }) {
+function NotificationForm({ saved, configured }: { saved: readonly NotificationPreference[]; configured: readonly string[] }) {
   const t = useT(APP_ID)
   const id = useId()
-  const { options } = useMeServices()
   const { canWrite } = useMeAccess()
   const problemText = useProblemText()
   const save = useSaveNotificationPreferences()
-  const configured = options.notificationEventTypes
   const [rows, setRows] = useState<Row[]>(() => rowsOf(saved, configured))
   const [error, setError] = useState<string>()
   const [failure, setFailure] = useState<unknown>()

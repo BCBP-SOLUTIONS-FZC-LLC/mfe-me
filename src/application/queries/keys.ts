@@ -27,6 +27,11 @@ export function meKeys(slug: string) {
     roleLabels: () => of('role_labels'),
     aiPreferences: (userId: string) => of('ai_preferences', userId),
     notificationPreferences: (userId: string) => of('notification_preferences', userId),
+    inbox: (params: ListParams = {}) => of('inbox', params),
+    unreadCount: () => of('unread_count'),
+    myChannels: () => of('my_channels'),
+    notificationTypes: () => of('notification_types'),
+    integrations: () => of('integrations'),
     /** One user's summary from `users:batch`, stored per ID so chips and pickers share it (staleTime ~60 s). */
     user: (userId: string) => [...root, 'users', userId] as const,
   }

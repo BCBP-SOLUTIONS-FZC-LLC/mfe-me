@@ -8,6 +8,7 @@
 // delegations to list), nomodels=1 (no model list configured).
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
+import './harness-tokens.css'
 import App from '../src/app/App'
 import { startPlatform } from '../test/fixtures/platform'
 import { ALAN, BUCKET, ENG, GRACE, ME, createFakeIamServer } from './mock-iam/core'
@@ -28,6 +29,27 @@ if (params.get('delegations') === '1') {
   ]
 }
 
+// Notification service mock data: an inbox with read, unread and old items, one linked chat app, the
+// preference-editable types, and Teams connected for the workspace (Slack not yet).
+const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
+iam.state.inbox = [
+  { id: 'n1', type: 'work.task_assigned', title: 'Review the Gulf hardware tender', body: 'Assigned to you by Grace Hopper.', created_at: ago(1) },
+  { id: 'n2', type: 'work.sla_warning', title: 'Approval due in 4 hours', body: 'Tender TM-2041 is close to its SLA.', created_at: ago(3) },
+  { id: 'n3', type: 'work.tender_deadline_approaching', title: 'Submission deadline in 2 days', created_at: ago(20) },
+  { id: 'n4', type: 'access.delegation_started', title: 'Alan Turing is covering for you', read_at: ago(30), created_at: ago(48) },
+  { id: 'n5', type: 'security.new_device_login', title: 'New sign-in from Chrome on macOS', read_at: ago(70), created_at: ago(72) },
+]
+iam.state.channels = [
+  { channel: 'chat', provider: 'slack', enabled: true, linked: false },
+  { channel: 'chat', provider: 'teams', enabled: true, linked: true },
+]
+iam.state.types = ['work.task_assigned', 'work.approval_needed', 'work.sla_warning', 'work.tender_received', 'work.tender_deadline_approaching', 'access.delegation_started']
+  .map((code) => ({ code, category: code.split('.')[0], prefs_editable: true, status: 'active' }))
+iam.state.integrations = [
+  { provider: 'slack', connected: false },
+  { provider: 'teams', connected: true, workspace_name: 'Acme Tenders', default_channel: 'tenders' },
+]
+
 // IAM calls and the signature bucket go to the fake; everything else (fonts, assets, runtime config) is the real network.
 const realFetch = window.fetch.bind(window)
 window.fetch = async (input, init) => {
@@ -38,7 +60,7 @@ window.fetch = async (input, init) => {
 }
 
 const flags: Record<string, string> = {
-  'me.notifications.eventTypes': 'tender.published, tender.awarded, document.approved, document.rejected',
+  'me.notifications.eventTypes': 'work.tender_received, work.approval_needed, work.task_assigned, work.sla_warning',
   'me.signature.uploadOrigins': BUCKET,
   ...(params.get('nomodels') === '1' ? {} : { 'me.ai.models': 'model-a, model-b' }),
 }

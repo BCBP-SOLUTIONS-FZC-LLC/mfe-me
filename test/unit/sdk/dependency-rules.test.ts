@@ -80,7 +80,7 @@ describe('the SDK is used, not reimplemented', () => {
   })
 
   it('moves between remotes with the SDK navigate(), never by assigning the location (LLD §4.4)', () => {
-    expect(offenders(/location\.(assign|replace|href\s*=)/)).toEqual([])
+    expect(offenders(/location\.(assign|replace|href\s*=)/, { 'src/infrastructure/federation/navigation.ts': 'the one move to a Slack or Microsoft consent page, https and allow-listed hosts only' })).toEqual([])
   })
 
   it('records metrics with frontend-sdk/metrics in src/infrastructure/telemetry/metrics.ts only, never OpenTelemetry or a Prometheus client directly', () => {

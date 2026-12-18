@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { Measurement, MeTelemetry } from '../../src/application/ports/telemetry'
 import { MeServicesProvider, type MeServices } from '../../src/presentation/features/services'
+import { isProviderUrl } from '../../src/infrastructure/federation/navigation'
 import { problemReader } from '../../src/infrastructure/api/problem'
 
 export interface Recorded {
@@ -30,7 +31,7 @@ export function fakeServices(over: Partial<MeServices> = {}): { services: MeServ
   }
   const services: MeServices = {
     telemetry,
-    navigation: { toAdminSettings: () => void recorded.navigated.push('admin-settings'), accountConsoleUrl: (section) => `https://idp.example/realms/tenant-acme/account/#${section}`, isSharedConsole: () => false },
+    navigation: { toAdminSettings: () => void recorded.navigated.push('admin-settings'), redirectToProvider: (url) => isProviderUrl(url) && (recorded.navigated.push(`provider:${url}`), true), accountConsoleUrl: (section) => `https://idp.example/realms/tenant-acme/account/#${section}`, isSharedConsole: () => false },
     problems: problemReader,
     options: { allowedModels: ['model-a', 'model-b'], notificationEventTypes: ['doc.approved'], enabledLocales: ['en'], uploadOrigins: ['https://bucket.example'], timeZones: ['Europe/London', 'Asia/Dubai'] },
     clock: { now: () => new Date('2026-11-26T10:00:00Z') },
@@ -40,6 +41,7 @@ export function fakeServices(over: Partial<MeServices> = {}): { services: MeServ
     userProfile: unused('userProfile'),
     delegation: unused('delegation'),
     orgDirectory: unused('orgDirectory'),
+    notification: unused('notification'),
     signatureStorage: unused('signatureStorage'),
     ...over,
   }

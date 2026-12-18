@@ -4,6 +4,7 @@
 import { describe, expect, it, rs } from '@rstest/core'
 import { createUseCases, type MeRepositories, type MeTools } from '../../../src/application/use-cases'
 import type { DelegationPort } from '../../../src/domain/repositories/DelegationPort'
+import type { NotificationPort } from '../../../src/domain/repositories/NotificationPort'
 import type { OrgDirectoryPort } from '../../../src/domain/repositories/OrgDirectoryPort'
 import type { UserProfilePort } from '../../../src/domain/repositories/UserProfilePort'
 
@@ -12,7 +13,8 @@ const spyAll = <T extends object>(names: (keyof T)[]) => Object.fromEntries(name
 const userProfile = spyAll<UserProfilePort>(['getUser', 'updateUser', 'batch', 'getAvailability', 'putAvailability', 'getLlmPreferences', 'putLlmPreferences', 'getNotificationPreferences', 'putNotificationPreferences', 'presignSignature', 'confirmSignature', 'deleteSignature'])
 const delegation = spyAll<DelegationPort>(['list', 'create', 'cancel', 'extend', 'reassign', 'getPolicy'])
 const orgDirectory = spyAll<OrgDirectoryPort>(['listMembers', 'listDepartments', 'listRoleLabels'])
-const repositories: MeRepositories = { userProfile, delegation, orgDirectory, signatureStorage: { put: async () => {} } }
+const notification = spyAll<NotificationPort>(['listInbox', 'unreadCount', 'markRead', 'markAllRead', 'archive', 'listChannels', 'relinkChat', 'confirmChat', 'unlinkChat', 'listTypes', 'listIntegrations', 'installIntegration', 'setDefaultChannel', 'disconnectIntegration'])
+const repositories: MeRepositories = { userProfile, delegation, orgDirectory, signatureStorage: { put: async () => {} }, notification }
 const tools: MeTools = { images: { toPng: async (s) => s.bytes }, hasher: { sha256Hex: async () => 'a'.repeat(64) }, telemetry: { signatureUploadFailed: () => {} } }
 const useCases = createUseCases(repositories, tools)
 
@@ -36,6 +38,20 @@ const table: [keyof typeof useCases, object, string][] = [
   ['listMembers', orgDirectory, 'listMembers'],
   ['listDepartments', orgDirectory, 'listDepartments'],
   ['listRoleLabels', orgDirectory, 'listRoleLabels'],
+  ['listInbox', notification, 'listInbox'],
+  ['getUnreadCount', notification, 'unreadCount'],
+  ['markNotificationRead', notification, 'markRead'],
+  ['markAllNotificationsRead', notification, 'markAllRead'],
+  ['archiveNotification', notification, 'archive'],
+  ['listMyChannels', notification, 'listChannels'],
+  ['relinkChat', notification, 'relinkChat'],
+  ['confirmChat', notification, 'confirmChat'],
+  ['unlinkChat', notification, 'unlinkChat'],
+  ['listNotificationTypes', notification, 'listTypes'],
+  ['listTenantIntegrations', notification, 'listIntegrations'],
+  ['installIntegration', notification, 'installIntegration'],
+  ['setDefaultChannel', notification, 'setDefaultChannel'],
+  ['disconnectIntegration', notification, 'disconnectIntegration'],
 ]
 
 describe('createUseCases', () => {

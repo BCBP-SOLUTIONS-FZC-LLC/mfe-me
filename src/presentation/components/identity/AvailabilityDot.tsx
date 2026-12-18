@@ -4,7 +4,7 @@ import type { Availability } from '../../../domain/vocabulary'
 import { APP_ID } from '../../../shared/constants/app'
 
 const KEYS = { available: 'identity.availability.available', busy: 'identity.availability.busy', ooo: 'identity.availability.ooo' } as const satisfies Record<Availability, string>
-const DOTS = { available: 'bg-success', busy: 'bg-warning', ooo: 'bg-error' } as const satisfies Record<Availability, string>
+const DOTS = { available: 'bg-[var(--aura-success-ink)]', busy: 'bg-aura-accent-amber', ooo: 'bg-aura-accent-coral' } as const satisfies Record<Availability, string>
 
 export default function AvailabilityDot({ status }: { status: Availability }) {
   const t = useT(APP_ID)

@@ -11,7 +11,7 @@ import { planSignatureFile, sniffImageType, type SignatureFileFailure } from '..
 import { APP_ID } from '../../../shared/constants/app'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import ProblemDetails from '../../components/ProblemDetails'
-import { btnOutline, btnPrimary, card, cardHeader, cardTitle } from '../../components/styles'
+import { btnDangerSm, btnPrimary, card, cardHeader, cardTitle } from '../../components/styles'
 import { useMeAccess } from '../../features/access/useMeAccess'
 import { useMeServices } from '../../features/services'
 import { useRemoveSignature, useUploadSignature } from '../../features/signature/useSignatureActions'
@@ -153,7 +153,7 @@ export default function SignatureCard() {
         </div>
       )}
       <div>
-        <button type="button" className={btnOutline} disabled={!canWrite || remove.isPending} onClick={() => setConfirmRemove(true)}>
+        <button type="button" className={btnDangerSm} disabled={!canWrite || remove.isPending} onClick={() => setConfirmRemove(true)}>
           {t('signature.remove')}
         </button>
       </div>

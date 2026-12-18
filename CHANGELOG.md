@@ -8,6 +8,22 @@ All notable changes to this remote are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Fixed (2026-12-18 — danger button contrast)
+
+- **The harness has the Aura tokens again.** The shell's master CSS provides them in production, but `npm run dev:harness` (and so the browser suite) has no shell: primary buttons had no fill and failed contrast. `dev/harness-tokens.css` (dev only, not in the remote build) restores them. *(Previously: tokens were in the removed `src/app/styles/aura.css`.)*
+- **The danger buttons meet WCAG AA contrast.** The fallback for `--shell-danger-bg` in `btnDangerSm` and `btnDanger` (`src/presentation/components/styles.ts`) is `#cf2468` (5.1:1 with white text); it was `#f03773` (3.8:1), which failed axe in the browser suite in both themes. The shell's own value still wins when the shell provides one. *(Previously: `#f03773`.)*
+
+### Changed (2026-12-18 — shell master CSS)
+
+- **Tokens and component classes come from web-shell's master CSS, and the look is shared across the remote.** `src/app/styles/aura.css`, `daisyAuraBridge.css` and the daisyUI plugin are removed, and the Tailwind config matches the other apps. Cards share the All tenders shadow, and button colours come from shell variables. Files: `src/app/styles/index.css`, `tailwind.config.js`, `src/presentation/components/{styles.ts,ListEditor.tsx,identity/AvailabilityDot.tsx}`, `src/presentation/pages/profile/SignatureCard.tsx`. *(Previously: this remote carried its own Aura token and daisyUI bridge files.)* Covered by the existing browser and unit tests; no new test.
+
+### Added (2026-12-17 — notification service integration)
+
+- **Notifications inbox, chat links and Slack/Teams connections** (gaps GAP 3 and GAP 8 of the web-shell integration note). New `NotificationPort` and adapter over `/v1/notifications`, `/v1/me/channels`, `/v1/me/chat-links/:provider/*`, `/v1/notification-types` and `/v1/tenant/integrations/*`; pages under `/me/notifications/inbox` and `/me/notifications/integrations`; a chat-apps card on the preferences page. G5 now lists the service's preference-editable types, with `me.notifications.eventTypes` as the fallback. Provider URLs are followed only if https on Slack or Microsoft hosts. **Wire shapes are inferred and not yet pinned to the notification service's Swagger**; tenant notification settings (`/tenant/notification-settings`) are not built.
+- **Gateway routes for notification-api callbacks** in `dev/envoy/envoy.yaml` (Envoy image, as `docker-compose.yml`): `/integrations/*`, `/hooks/slack/events` and `/hooks/teams/messages` go to a `notification_api` cluster with no JWT requirement (identity is proven by the handler); `/internal/*` is a 404 at the edge. The platform gateway's own config must carry the same exemptions.
+- **Mock data for the notification service** in `npm run dev:harness` and `dev:mock-iam`: `dev/mock-iam/core.ts` answers the new routes (inbox, unread count, read/read-all/archive, channels, chat links, notification types, tenant integrations); `dev/harness.tsx` seeds five notifications, a linked Teams chat, six editable types and Teams connected for the workspace. The seed is harness-only, so tests are unaffected. The harness event-type flag now uses real catalogue codes.
+- **`meBase` moved to `src/shared/routing.ts`** (re-exported from `MeLayout.tsx`) so the notifications nav in `presentation/` can use it without importing `app/`. *(Previously: defined in `MeLayout.tsx`.)* Files: `pages/notifications/{InboxPage,IntegrationsPage,ChatLinksCard,NotificationsNav}.tsx`, `infrastructure/api/notification.ts`. Tests: `test/unit/pages/notification-service.test.tsx`, `test/unit/infrastructure/notification-adapter.test.ts`; the SDK-rule test exempts only `navigation.ts` for the provider redirect.
+
 ### Changed (2026-12-18 — documentation)
 
 - LLD (revision 0.3; §7.6, §7.7, §15 #6 and new #22–#24), implementation notes, `ARCHITECTURE.md`, README, `VERSIONING.md`, the refactoring plan and `.claude/` (`CLAUDE.md`, `operations.md`) follow the alpha.12 move, the tolerant readers, kept notification channels, the G4 hint and the accessibility fixes.

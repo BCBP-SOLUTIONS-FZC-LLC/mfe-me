@@ -6,6 +6,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { MFEErrorBoundary, useT } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
 import { APP_ID } from '../../shared/constants/app'
+import { meBase } from '../../shared/routing'
 
 /** Section → its path under /me and the catalogue key of its name. The index is G1. */
 const TABS = [
@@ -17,15 +18,7 @@ const TABS = [
   { path: '/security', end: false, key: 'nav.security' },
 ] as const
 
-/**
- * Where /me starts in the current URL (`/t/acme/me` in the shell, `/me` under the standalone router's basename).
- * The tabs link from there, not relative to the route: this layout sits under a splat route (`/me/*`), and a
- * relative link would be resolved against the part of the path the splat matched.
- */
-export function meBase(pathname: string): string {
-  const match = /^(.*?\/me)(?:\/|$)/.exec(pathname)
-  return match ? match[1]! : '/me'
-}
+export { meBase }
 
 export default function MeLayout() {
   const { pathname } = useLocation()

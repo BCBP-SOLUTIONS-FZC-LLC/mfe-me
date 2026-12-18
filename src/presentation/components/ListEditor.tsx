@@ -4,7 +4,7 @@
 import { useT } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
 import { useId } from 'react'
 import { APP_ID } from '../../shared/constants/app'
-import { btnOutline, input } from './styles'
+import { btnDangerSm, btnOutline, input } from './styles'
 
 export default function ListEditor({
   label,
@@ -49,7 +49,7 @@ export default function ListEditor({
               {item.length}/{maxLength}
               {over && <span className="sr-only"> {t('list.overLimit')}</span>}
             </span>
-            <button type="button" className={btnOutline} aria-label={t('list.removeItem', { item: rowLabel })} onClick={() => onChange(items.filter((_, i) => i !== index))}>
+            <button type="button" className={btnDangerSm} aria-label={t('list.removeItem', { item: rowLabel })} onClick={() => onChange(items.filter((_, i) => i !== index))}>
               {t('list.remove')}
             </button>
           </div>

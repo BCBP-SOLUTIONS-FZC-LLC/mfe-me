@@ -24,8 +24,8 @@ describe('closed vocabularies', () => {
   })
 
   it('has the telemetry set sizes the metrics page budgets for', () => {
-    expect(LOAD_RESOURCES).toHaveLength(10)
-    expect(ME_ACTIONS).toHaveLength(11)
+    expect(LOAD_RESOURCES).toHaveLength(15)
+    expect(ME_ACTIONS).toHaveLength(19)
     expect(UPLOAD_STAGES).toHaveLength(4)
   })
 })

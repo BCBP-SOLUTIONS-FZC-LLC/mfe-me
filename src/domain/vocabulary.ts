@@ -64,3 +64,7 @@ export type UserStatus = (typeof USER_STATUSES)[number]
 
 /** The languages the shell offers today: only English. A saved language outside it is kept, never silently changed. */
 export const ENABLED_LOCALES = ['en'] as const
+
+/** The chat providers a member or tenant can connect (notification service path segment). */
+export const CHAT_PROVIDERS = ['slack', 'teams'] as const
+export type ChatProvider = (typeof CHAT_PROVIDERS)[number]

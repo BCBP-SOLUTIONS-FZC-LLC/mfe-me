@@ -1,3 +1,4 @@
+/* DEV ONLY: the Aura tokens web-shell's master CSS provides in production, so the harness and the browser suite see the same colours. Copied from the tokens this remote used to ship. */
 /* Aura Cybernetic — light & dark tokens (Primary #D92672, Secondary #8A3FFC, Tertiary #00F0FF) */
 
 :root,

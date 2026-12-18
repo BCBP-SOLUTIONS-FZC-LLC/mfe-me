@@ -385,6 +385,18 @@ describe('planAiPreferences', () => {
 
 // ── G5: notification preferences ───────────────────────────────────────────────────────────────
 
+describe('planNotificationPreferences: what the service holds', () => {
+  it('sends back a channel it does not know, so a save does not delete it', () => {
+    const current = [{ eventType: 'doc.approved', channels: ['email' as const], unknownChannels: ['slack'], urgencyThreshold: 'normal' as const }]
+    const r = planNotificationPreferences([{ eventType: 'doc.approved', channels: ['email', 'sms'], urgencyThreshold: 'normal' }], ['doc.approved'], current)
+    expect(r).toEqual({ ok: true, value: [{ eventType: 'doc.approved', channels: ['email', 'sms'], unknownChannels: ['slack'], urgencyThreshold: 'normal' }] })
+  })
+  it('refuses more than 50 rows, as the Swagger does', () => {
+    const rows = Array.from({ length: 51 }, (_, i) => ({ eventType: `e${i}`, channels: ['email' as const], urgencyThreshold: 'any' as const }))
+    expect(planNotificationPreferences(rows, rows.map((r) => r.eventType), [])).toMatchObject({ ok: false, failure: 'too-many-rows' })
+  })
+})
+
 describe('planNotificationPreferences', () => {
   const types = ['doc.approved', 'doc.rejected']
   const stored = [{ eventType: 'doc.approved', channels: ['email' as const], urgencyThreshold: 'normal' as const }]

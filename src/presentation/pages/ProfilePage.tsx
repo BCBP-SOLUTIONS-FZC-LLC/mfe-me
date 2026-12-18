@@ -30,7 +30,7 @@ export default function ProfilePage() {
           <p className="text-sm text-aura-muted">{[name, email].filter(Boolean).join(' · ')}</p>
         </div>
       )}
-      {loading && !notReady && error === undefined && <p>{t('common.loading')}</p>}
+      {loading && !notReady && error === undefined && <p role="status">{t('common.loading')}</p>}
       {profile && (
         <ProfileCard
           key={generation}

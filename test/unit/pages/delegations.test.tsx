@@ -44,8 +44,8 @@ describe('DelegationsPage (G3): the list', () => {
     expect(within(table).getByText('Scheduled')).toBeInTheDocument()
     expect(within(table).getByText(/Open-ended — review by/)).toBeInTheDocument()
     // Extend only for the open-ended one.
-    expect(within(table).getAllByRole('button', { name: 'Extend' })).toHaveLength(1)
-    expect(within(table).getAllByRole('button', { name: 'Reassign' })).toHaveLength(2)
+    expect(within(table).getAllByRole('button', { name: /^Extend delegation to/ })).toHaveLength(1)
+    expect(within(table).getAllByRole('button', { name: /^Reassign delegation to/ })).toHaveLength(2)
   })
 
   it('warns when a review is due within three days, and when it is overdue', async () => {
@@ -64,8 +64,8 @@ describe('DelegationsPage (G3): the list', () => {
     const iam = createFakeIam()
     iam.state.delegations = [delegation({ endsAt: undefined, reviewDueAt: addDays(NOW, 40) })]
     renderPage(<DelegationsPage />, { iam, readOnly: true })
-    expect(await screen.findByRole('button', { name: 'Extend' })).toBeDisabled()
-    for (const name of ['Delegate my work', 'Reassign', 'Cancel']) expect(screen.getByRole('button', { name })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: /^Extend delegation to/ })).toBeDisabled()
+    for (const name of ['Delegate my work', /^Reassign delegation to/, /^Cancel delegation to/]) expect(screen.getByRole('button', { name })).toBeDisabled()
     expect(screen.getByText('Workspace is read-only (subscription ended).')).toBeInTheDocument()
   })
 })
@@ -230,7 +230,7 @@ describe('Extend (DLG-4)', () => {
   it('extends the review by the days asked, with the version', async () => {
     const iam = setup()
     renderPage(<DelegationsPage />, { iam })
-    await user().click(await screen.findByRole('button', { name: 'Extend' }))
+    await user().click(await screen.findByRole('button', { name: /^Extend delegation to/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Extend review' })
     await user().clear(within(dialog).getByLabelText('Days to extend (1 to 180)'))
     await user().type(within(dialog).getByLabelText('Days to extend (1 to 180)'), '45')
@@ -242,7 +242,7 @@ describe('Extend (DLG-4)', () => {
   it.each(['0', '181', '', '2.5'])('refuses %j days', async (days) => {
     const iam = setup()
     renderPage(<DelegationsPage />, { iam })
-    await user().click(await screen.findByRole('button', { name: 'Extend' }))
+    await user().click(await screen.findByRole('button', { name: /^Extend delegation to/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Extend review' })
     const field = within(dialog).getByLabelText('Days to extend (1 to 180)')
     await user().clear(field)
@@ -256,7 +256,7 @@ describe('Extend (DLG-4)', () => {
     const iam = setup()
     iam.failNext('delegations.extend', problem(409, 'optimistic_lock_conflict'))
     renderPage(<DelegationsPage />, { iam })
-    await user().click(await screen.findByRole('button', { name: 'Extend' }))
+    await user().click(await screen.findByRole('button', { name: /^Extend delegation to/ }))
     await user().click(within(await screen.findByRole('dialog', { name: 'Extend review' })).getByRole('button', { name: 'Extend' }))
     const conflict = await screen.findByRole('dialog', { name: 'This changed while you were editing' })
     const before = iam.calls.filter((c) => c === 'delegations.list').length
@@ -269,7 +269,7 @@ describe('Extend (DLG-4)', () => {
     const iam = setup()
     iam.failNext('delegations.extend', problem(422, 'extend_days_out_of_range'))
     renderPage(<DelegationsPage />, { iam })
-    await user().click(await screen.findByRole('button', { name: 'Extend' }))
+    await user().click(await screen.findByRole('button', { name: /^Extend delegation to/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Extend review' })
     await user().click(within(dialog).getByRole('button', { name: 'Extend' }))
     expect(await within(dialog).findByText('Choose 1 to 180 days.')).toBeInTheDocument()
@@ -283,7 +283,7 @@ describe('Reassign (DLG-5)', () => {
     return iam
   }
   const open = async () => {
-    await user().click(await screen.findByRole('button', { name: 'Reassign' }))
+    await user().click(await screen.findByRole('button', { name: /^Reassign delegation to/ }))
     return screen.findByRole('dialog', { name: 'Reassign delegation' })
   }
 
@@ -376,7 +376,7 @@ describe('Cancel (DLG-3)', () => {
   it('asks first, then cancels with the version', async () => {
     const iam = setup()
     const { recorded } = renderPage(<DelegationsPage />, { iam })
-    await user().click(await screen.findByRole('button', { name: 'Cancel' }))
+    await user().click(await screen.findByRole('button', { name: /^Cancel delegation to/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Cancel delegation' })
     await user().click(within(dialog).getByRole('button', { name: 'Cancel delegation' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -388,7 +388,7 @@ describe('Cancel (DLG-3)', () => {
   it('keeps the delegation when the question is dismissed', async () => {
     const iam = setup()
     renderPage(<DelegationsPage />, { iam })
-    await user().click(await screen.findByRole('button', { name: 'Cancel' }))
+    await user().click(await screen.findByRole('button', { name: /^Cancel delegation to/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Cancel delegation' })
     await user().click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(iam.calls).not.toContain('delegations.cancel')
@@ -399,7 +399,7 @@ describe('Cancel (DLG-3)', () => {
     iam.failNext('delegations.cancel', problem(503, 'DB_UNAVAILABLE'))
     iam.failNext('delegations.cancel', problem(409, 'optimistic_lock_conflict'))
     renderPage(<DelegationsPage />, { iam })
-    await user().click(await screen.findByRole('button', { name: 'Cancel' }))
+    await user().click(await screen.findByRole('button', { name: /^Cancel delegation to/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Cancel delegation' })
     await user().click(within(dialog).getByRole('button', { name: 'Cancel delegation' }))
     expect(await within(dialog).findByText('Nothing was changed. Try again.')).toBeInTheDocument()
@@ -415,7 +415,7 @@ describe('Reassign: an end the user did not touch', () => {
     const iam = createFakeIam()
     iam.state.delegations = [delegation({ delegateId: OTHER, scope: 'all', endsAt: at('2026-12-20T23:59:59Z') })]
     renderPage(<DelegationsPage />, { iam })
-    await user().click(await screen.findByRole('button', { name: 'Reassign' }))
+    await user().click(await screen.findByRole('button', { name: /^Reassign delegation to/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Reassign delegation' })
     expect(within(dialog).getByLabelText('Ends on')).toHaveValue('2026-12-20T23:59')
     await user().click(within(dialog).getByRole('button', { name: 'Reassign' }))

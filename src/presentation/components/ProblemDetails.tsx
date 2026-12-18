@@ -10,14 +10,19 @@ export default function ProblemDetails({ error }: { error: unknown }) {
   if (!isProblemError(error) || !error.traceId) return null
   const details = JSON.stringify({ traceId: error.traceId, requestId: error.requestId, errorCode: error.errorCode, status: error.status })
   return (
-    <button
-      type="button"
-      className="btn btn-ghost btn-xs"
-      onClick={() => {
-        void navigator.clipboard?.writeText(details).then(() => setCopied(true))
-      }}
-    >
-      {copied ? t('common.copied') : t('common.copyDetails')}
-    </button>
+    <>
+      <button
+        type="button"
+        className="btn btn-ghost btn-xs"
+        onClick={() => {
+          void navigator.clipboard?.writeText(details).then(() => setCopied(true))
+        }}
+      >
+        {copied ? t('common.copied') : t('common.copyDetails')}
+      </button>
+      <span role="status" className="sr-only">
+        {copied ? t('common.copiedStatus') : ''}
+      </span>
+    </>
   )
 }

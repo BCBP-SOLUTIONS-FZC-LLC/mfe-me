@@ -19,6 +19,26 @@ All notable changes to this remote are documented here. The format follows [Keep
 - **Mock data for the notification service** in `npm run dev:harness` and `dev:mock-iam`: `dev/mock-iam/core.ts` answers the new routes (inbox, unread count, read/read-all/archive, channels, chat links, notification types, tenant integrations); `dev/harness.tsx` seeds five notifications, a linked Teams chat, six editable types and Teams connected for the workspace. The seed is harness-only, so tests are unaffected. The harness event-type flag now uses real catalogue codes.
 - **`meBase` moved to `src/shared/routing.ts`** (re-exported from `MeLayout.tsx`) so the notifications nav in `presentation/` can use it without importing `app/`. *(Previously: defined in `MeLayout.tsx`.)* Files: `pages/notifications/{InboxPage,IntegrationsPage,ChatLinksCard,NotificationsNav}.tsx`, `infrastructure/api/notification.ts`. Tests: `test/unit/pages/notification-service.test.tsx`, `test/unit/infrastructure/notification-adapter.test.ts`; the SDK-rule test exempts only `navigation.ts` for the provider redirect.
 
+### Changed (2026-12-18 — documentation)
+
+- LLD (revision 0.3; §7.6, §7.7, §15 #6 and new #22–#24), implementation notes, `ARCHITECTURE.md`, README, `VERSIONING.md`, the refactoring plan and `.claude/` (`CLAUDE.md`, `operations.md`) follow the alpha.12 move, the tolerant readers, kept notification channels, the G4 hint and the accessibility fixes.
+
+### Fixed (2026-12-18 — review findings)
+
+- **Reads no longer fail on a value the Swagger leaves free.** A user `source` or `status`, a member `status` (such as `left`), and a delegation `scope` or `status` (such as `cancelled`) outside the known lists read as local, active or disabled, not active, other and ended, instead of blanking the page.
+- **Saving notification preferences keeps channels the remote does not know** (they are not shown, but are sent back), and refuses more than 50 rows, as the Swagger does.
+- **Accessibility:** a solid focus ring on fields; the Extend, Reassign, Cancel and Remove buttons name their row; the member picker is labelled by its visible text, links its error and announces the filtered count; loading text is announced; "Copy details" announces "Copied"; an over-limit row says so; Escape closes only the top dialog.
+- Dependency audit fixes (`cross-spawn`, `minimatch`).
+- Open with IAM: the codes `INVALID_OOO_WINDOW`, `OOO_WINDOW_CONFLICT` and `UNKNOWN_MODEL` are not in the Swagger; confirm them.
+
+### Changed (2026-12-18 — dependencies)
+
+- Platform packages (`frontend-sdk`, `webpack-preset`, `eslint-plugin`) move to `1.0.0-alpha.12`, the web-shell's version; the SDK peer range follows. All other dependencies move to their latest releases, including `@testing-library/jest-dom` 8 and TypeScript native 7.1.
+
+### Changed (2026-12-18 — G4 model hint)
+
+- G4 AI preferences: a hint under the model picker says the preferred model is used when available and the workspace's plan and region decide the final one (`ai.modelHint`). The per-item template and snippet limits stay stricter than the Swagger, with the reason noted next to `LIMITS`.
+
 ### Added (2026-12-15 — OWASP Dependency-Check)
 
 - **OWASP Dependency-Check.** New `Validate / Dependencies` workflow (`validate-dependencies.yml`, `.github/scripts/dependency-check.sh`), as in mfe-workflow-designer: Dependency-Check 12.1.3 (pinned, SHA-256 checked) scans `package-lock.json` production dependencies and blocks at CVSS 7 or higher. Runs in CI and release, gates the push and the release build, and shows in the PR summary. Needs the `NVD_API_KEY` secret. Suppressions only in `config/dependency-check-suppressions.xml` with reason, owner and expiry.

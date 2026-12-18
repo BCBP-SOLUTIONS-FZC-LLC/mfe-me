@@ -4,6 +4,7 @@
   "ai.modelsUnavailable": "Model choice isn't available yet.",
   "ai.model": "Preferred model",
   "ai.modelEmpty": "Pick a model",
+  "ai.modelHint": "Used when available. Your workspace's plan and region decide the final model.",
   "ai.modelGoneOption": "{model} (no longer offered)",
   "ai.modelGone": "This model is no longer offered. Pick another to save.",
   "ai.tone": "Writing tone",

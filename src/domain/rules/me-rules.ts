@@ -48,10 +48,14 @@ export const LIMITS = {
   signatureBytes: 1_048_576,
   model: 128,
   templates: 20,
+  // template and snippet (1000) are stricter than the User Profile Swagger, which sets only the counts (20, 10) and
+  // no per-item length. They come from the v0.2 G4 spec. Kept on purpose: a stricter client cannot send a request
+  // the server refuses. Open with IAM (User Profile): add maxLength to the Swagger, or drop these two.
   template: 500,
   snippets: 10,
   snippet: 1000,
   eventType: 100,
+  notificationRows: 50,
   extendDaysMax: 180,
   /** The service's reminder cascade warns at 3, 2 and 1 days before a review is due. */
   reviewWarnDays: 3,
@@ -506,6 +510,7 @@ export type NotificationFailure =
   | 'event-type-too-long'
   | 'channel-invalid'
   | 'urgency-invalid'
+  | 'too-many-rows'
   | 'no-change'
 
 /** A row in a canonical form for comparison: channels as a sorted set. */
@@ -521,6 +526,7 @@ export function planNotificationPreferences(
   eventTypes: readonly string[],
   current: readonly NotificationPreference[],
 ): Planned<readonly NotificationPreference[], NotificationFailure> {
+  if (rows.length > LIMITS.notificationRows) return refuse('too-many-rows')
   const stored = new Set(current.map((p) => p.eventType))
   const seen = new Set<string>()
   const list: NotificationPreference[] = []
@@ -539,7 +545,8 @@ export function planNotificationPreferences(
     }
     const urgency: Urgency | undefined = URGENCY.find((u) => u === row.urgencyThreshold)
     if (!urgency) return refuse('urgency-invalid', at)
-    list.push({ eventType, channels, urgencyThreshold: urgency })
+    const unknownChannels = current.find((p) => p.eventType === eventType)?.unknownChannels
+    list.push({ eventType, channels, ...(unknownChannels ? { unknownChannels } : {}), urgencyThreshold: urgency })
   }
   const before = current.map(canonical).sort()
   const after = list.map(canonical).sort()

@@ -41,14 +41,15 @@ export default function ListEditor({
         return (
           <div key={rowId} className="flex items-start gap-2">
             {multiline ? (
-              <textarea id={rowId} aria-label={rowLabel} aria-invalid={over || undefined} className={input} rows={3} value={item} onChange={(e) => set(index, e.target.value)} />
+              <textarea id={rowId} aria-label={rowLabel} aria-invalid={over || undefined} aria-describedby={`${rowId}-count`} className={input} rows={3} value={item} onChange={(e) => set(index, e.target.value)} />
             ) : (
-              <input id={rowId} aria-label={rowLabel} aria-invalid={over || undefined} className={input} value={item} onChange={(e) => set(index, e.target.value)} />
+              <input id={rowId} aria-label={rowLabel} aria-invalid={over || undefined} aria-describedby={`${rowId}-count`} className={input} value={item} onChange={(e) => set(index, e.target.value)} />
             )}
-            <span className={`w-16 shrink-0 pt-2 text-end text-xs ${over ? 'text-status-error' : 'text-aura-muted'}`}>
+            <span id={`${rowId}-count`} className={`w-16 shrink-0 pt-2 text-end text-xs ${over ? 'text-status-error' : 'text-aura-muted'}`}>
               {item.length}/{maxLength}
+              {over && <span className="sr-only"> {t('list.overLimit')}</span>}
             </span>
-            <button type="button" className={btnDangerSm} onClick={() => onChange(items.filter((_, i) => i !== index))}>
+            <button type="button" className={btnDangerSm} aria-label={t('list.removeItem', { item: rowLabel })} onClick={() => onChange(items.filter((_, i) => i !== index))}>
               {t('list.remove')}
             </button>
           </div>

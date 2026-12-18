@@ -19,7 +19,7 @@ export default function AvailabilityPage() {
       <h1 className="text-xl font-semibold">{t('nav.availability')}</h1>
       <ReadOnlyNotice />
       {query.isError && <LoadFailed message={t('availability.failed')} error={query.error} onRetry={() => void query.refetch()} />}
-      {(query.isPending || (profile.loading && !profile.notReady && profile.error === undefined)) && !query.isError && <p>{t('common.loading')}</p>}
+      {(query.isPending || (profile.loading && !profile.notReady && profile.error === undefined)) && !query.isError && <p role="status">{t('common.loading')}</p>}
       {query.data && !(profile.loading && !profile.notReady && profile.error === undefined) && (
         <AvailabilityForm
           key={generation}

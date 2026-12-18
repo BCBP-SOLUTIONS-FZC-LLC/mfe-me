@@ -50,6 +50,33 @@ describe('AiPreferencesPage (G4)', () => {
     expect(iam.bodies['putLlmPreferences']).toEqual([{ preferredModel: 'model-a', writingTone: 'concise', templates: ['Be brief'], contextDocuments: ['We sell kit'], expectedVersion: 4 }])
   })
 
+  it('says the preferred model is a hint, also when nothing is saved, and in place of it when the saved model is gone', async () => {
+    const hint = "Used when available. Your workspace's plan and region decide the final model."
+    const { unmount } = renderPage(<AiPreferencesPage />)
+    const model = await loaded()
+    expect(screen.getByText(hint)).toBeInTheDocument()
+    expect(model).toHaveAccessibleDescription(hint)
+    unmount()
+    const iam = createFakeIam()
+    iam.state.llm = llm({ preferredModel: 'retired-model' })
+    renderPage(<AiPreferencesPage />, { iam })
+    await loaded()
+    expect(screen.getByText('This model is no longer offered. Pick another to save.')).toBeInTheDocument()
+    expect(screen.queryByText(hint)).not.toBeInTheDocument()
+    await user().selectOptions(screen.getByRole('combobox', { name: 'Preferred model' }), 'model-b')
+    expect(screen.getByText(hint)).toBeInTheDocument()
+  })
+
+  it('names each Remove button by its row, links the counter, and says when a row is over the limit', async () => {
+    const iam = createFakeIam()
+    iam.state.llm = llm({ templates: ['ok', 'x'.repeat(501)] })
+    renderPage(<AiPreferencesPage />, { iam })
+    await loaded()
+    expect(screen.getByRole('button', { name: 'Remove Prompt templates 2' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Prompt templates 2')).toHaveAccessibleDescription('501/500 over the limit')
+    expect(screen.getByLabelText('Prompt templates 1')).toHaveAccessibleDescription('2/500')
+  })
+
   it('shows a saved model that is no longer offered, and refuses to save until it is changed', async () => {
     const iam = createFakeIam()
     iam.state.llm = llm({ preferredModel: 'retired-model' })

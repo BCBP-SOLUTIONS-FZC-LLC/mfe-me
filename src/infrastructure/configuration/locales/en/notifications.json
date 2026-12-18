@@ -26,6 +26,7 @@
   "notifications.err.tooLong": "That event name is too long.",
   "notifications.err.channel": "Pick from the listed channels.",
   "notifications.err.urgency": "Pick one of the urgency levels.",
+  "notifications.err.tooMany": "You can set up at most 50 events.",
   "notifications.err.noChange": "There is nothing to save yet.",
   "notifications.nav.label": "Notification views",
   "notifications.nav.inbox": "Inbox",

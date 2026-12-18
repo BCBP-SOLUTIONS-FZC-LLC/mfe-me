@@ -195,14 +195,14 @@ const cases: Case[] = [
     body: { preferred_model: 'model-a', writing_tone: 'neutral', templates: [], context_documents: [] },
   },
   {
-    name: 'getNotificationPreferences (an unknown channel is left out)',
+    name: 'getNotificationPreferences (an unknown channel is kept for the next save, not shown)',
     status: 200,
     answer: f.notificationPreferencesResponse,
     call: (a) => a.users.getNotificationPreferences(f.ME),
     sent: `GET ${U}/notification-preferences`,
     returns: [
       { eventType: 'doc.approved', channels: ['email', 'in_app'], urgencyThreshold: 'normal' },
-      { eventType: 'doc.rejected', channels: ['push'], urgencyThreshold: 'any' },
+      { eventType: 'doc.rejected', channels: ['push'], unknownChannels: ['carrier_pigeon'], urgencyThreshold: 'any' },
     ],
   },
   {

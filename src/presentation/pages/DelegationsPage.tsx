@@ -75,7 +75,7 @@ export default function DelegationsPage() {
       <ReadOnlyNotice />
       <p className="text-sm text-aura-muted">{t('delegations.intro')}</p>
       {list.isError && <LoadFailed message={t('delegations.failed')} error={list.error} onRetry={() => void list.refetch()} />}
-      {list.isPending && <p>{t('common.loading')}</p>}
+      {list.isPending && <p role="status">{t('common.loading')}</p>}
       {list.data && (
         <DelegationList
           delegations={list.data}

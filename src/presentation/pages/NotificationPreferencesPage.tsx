@@ -31,6 +31,7 @@ const FAILURE_KEYS = {
   'event-type-too-long': 'notifications.err.tooLong',
   'channel-invalid': 'notifications.err.channel',
   'urgency-invalid': 'notifications.err.urgency',
+  'too-many-rows': 'notifications.err.tooMany',
   'no-change': 'notifications.err.noChange',
 } as const satisfies Record<NotificationFailure, string>
 
@@ -68,7 +69,7 @@ export default function NotificationPreferencesPage() {
       <NotificationsNav />
       <ReadOnlyNotice />
       {query.isError && <LoadFailed message={t('notifications.failed')} error={query.error} onRetry={() => void query.refetch()} />}
-      {(query.isPending || types.isPending) && <p>{t('common.loading')}</p>}
+      {(query.isPending || types.isPending) && <p role="status">{t('common.loading')}</p>}
       {query.data && !types.isPending && <NotificationForm saved={query.data} configured={configured} />}
       <ChatLinksCard />
     </section>

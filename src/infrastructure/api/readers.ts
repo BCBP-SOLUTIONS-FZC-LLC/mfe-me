@@ -63,6 +63,11 @@ export function optBoolean(o: Json, key: string): boolean | undefined {
 }
 
 /** One of a closed set of codes; anything else is a MappingError. */
+/** Like `oneOf`, for a field the Swagger leaves a free string: a value outside the known list reads as `fallback` instead of failing the whole response. */
+export function oneOfOr<T extends string>(o: Json, key: string, values: readonly T[], fallback: T): T {
+  return values.find((x) => x === o[key]) ?? fallback
+}
+
 export function oneOf<T extends string>(o: Json, key: string, values: readonly T[], path: string): T {
   const v = o[key]
   const found = values.find((x) => x === v)

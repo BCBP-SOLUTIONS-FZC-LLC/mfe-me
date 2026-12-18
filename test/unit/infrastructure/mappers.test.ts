@@ -13,6 +13,7 @@ import {
   toMemberPage,
   toMyProfile,
   toNotificationPreferences,
+  toNotificationPreferencesBody,
   toPresignedUpload,
   toProfilePatchBody,
   toReassignBody,
@@ -46,10 +47,12 @@ describe('profile', () => {
     expect(toMyProfile({ ...f.userResponseMinimal, availability: { status: 'ooo', ooo_from: 'soon' } }).availability).toEqual({ status: 'ooo' })
     expect(toMyProfile({ ...f.userResponseMinimal, availability: null }).availability).toBeUndefined()
   })
-  it('fails on a missing name, an unknown source or status, or a bad version', () => {
+  it('reads a source or status it does not know (free strings in the Swagger) as local and active, not as a failed page', () => {
+    expect(toMyProfile({ ...f.userResponseMinimal, source: 'ldap', status: 'gone' })).toMatchObject({ source: 'local', status: 'active' })
+    expect(toUserSummary({ ...f.userResponseMinimal, status: 'gone' }).status).toBe('disabled')
+  })
+  it('fails on a missing name or a bad version', () => {
     bad(() => toMyProfile({ ...f.userResponseMinimal, display_name: undefined }))
-    bad(() => toMyProfile({ ...f.userResponseMinimal, source: 'ldap' }))
-    bad(() => toMyProfile({ ...f.userResponseMinimal, status: 'gone' }))
     bad(() => toMyProfile({ ...f.userResponseMinimal, record_version: -1 }))
     bad(() => toMyProfile({ ...f.userResponseMinimal, record_version: 'x' }))
     bad(() => toMyProfile(null))
@@ -86,6 +89,8 @@ describe('preferences', () => {
   it('reads notification preferences with null channels as none, and fails on an unknown urgency', () => {
     expect(toNotificationPreferences({ preferences: [{ event_type: 'a', channels: null, urgency_threshold: 'high' }] })).toEqual([{ eventType: 'a', channels: [], urgencyThreshold: 'high' }])
     expect(toNotificationPreferences({})).toEqual([])
+    expect(toNotificationPreferences({ preferences: [{ event_type: 'a', channels: ['email', 'slack'], urgency_threshold: 'high' }] })).toEqual([{ eventType: 'a', channels: ['email'], unknownChannels: ['slack'], urgencyThreshold: 'high' }])
+    expect(toNotificationPreferencesBody([{ eventType: 'a', channels: ['email'], unknownChannels: ['slack'], urgencyThreshold: 'high' }])).toEqual({ preferences: [{ event_type: 'a', channels: ['email', 'slack'], urgency_threshold: 'high' }] })
     bad(() => toNotificationPreferences({ preferences: [{ event_type: 'a', channels: [], urgency_threshold: 'asap' }] }))
   })
 })
@@ -108,9 +113,9 @@ describe('delegation', () => {
     expect(toDelegation(minimal)).toEqual({ delegationId: 'd', delegatorId: 'a', delegateId: 'b', scope: 'all', status: 'active', recordVersion: 1 })
     expect(toDelegations({})).toEqual([])
   })
-  it('fails on a scope or status it does not know (the Swagger leaves them free; LLD §15 #6), or a missing ID', () => {
-    bad(() => toDelegation({ ...minimal, scope: 'galaxy' }))
-    bad(() => toDelegation({ ...minimal, status: 'paused' }))
+  it('reads a scope or status it does not know (free strings in the Swagger; LLD §15 #6) as other and ended, and fails on a missing ID', () => {
+    expect(toDelegation({ ...minimal, scope: 'galaxy' }).scope).toBe('tender')
+    expect(toDelegation({ ...minimal, status: 'cancelled' }).status).toBe('ended')
     bad(() => toDelegation({ ...minimal, delegate_id: undefined }))
   })
   it('writes only what is set: no empty note, no scope ID for all, the dates as UTC', () => {
@@ -125,9 +130,9 @@ describe('delegation', () => {
 })
 
 describe('directory', () => {
-  it('reads a member page with no next cursor, and fails on an unknown status', () => {
+  it('reads a member page with no next cursor, and a status it does not know as not active', () => {
     expect(toMemberPage({ items: [{ user_id: 'u', status: 'active' }], next_cursor: '' })).toEqual({ members: [{ userId: 'u', status: 'active' }] })
-    bad(() => toMemberPage({ items: [{ user_id: 'u', status: 'gone' }] }))
+    expect(toMemberPage({ items: [{ user_id: 'u', status: 'left' }] }).members).toEqual([{ userId: 'u', status: 'suspended' }])
   })
   it('reads departments and labels, with a null list as empty, and fails on a level it does not know', () => {
     expect(toTenantDepartments({ items: null })).toEqual([])

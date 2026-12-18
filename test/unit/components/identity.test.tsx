@@ -93,6 +93,15 @@ describe('MemberPicker', () => {
     expect(screen.getByRole('status')).toHaveTextContent(OTHER)
   })
 
+  it('is labelled by its visible text, links its error to the select, and announces the count when filtered', async () => {
+    renderPage(<Host excludeUserId={ME} />)
+    const select = await screen.findByRole('combobox', { name: 'Delegate' })
+    expect(select).toHaveAccessibleDescription('Pick someone')
+    await waitFor(() => expect(within(select).getByRole('option', { name: 'Grace Hopper' })).toBeInTheDocument())
+    await userEvent.setup().type(screen.getByRole('searchbox', { name: 'Filter members by name' }), 'grace')
+    await waitFor(() => expect(screen.getByText('1 members shown')).toBeInTheDocument())
+  })
+
   it('names a member with no profile "Unknown user", and one whose lookup failed "Name unavailable"', async () => {
     const iam = createFakeIam()
     iam.state.users.delete(OTHER)

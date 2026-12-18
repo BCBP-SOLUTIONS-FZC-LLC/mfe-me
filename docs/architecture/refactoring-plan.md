@@ -48,7 +48,7 @@ Done during the build; nothing is pending.
 | TanStack Query outside `app/` and `presentation/features/` | None (`dependency-rules.test.ts`) |
 | Duplicated SDK behaviour | Three removed: query retries, a lazy client wrapper, a UUID generator ([implementation-notes](../lld/implementation-notes.md)) |
 | Unused or banned dependencies | None found: every `package.json` dependency is referenced; no axios, ky, Redux, Zustand, i18next |
-| SDK and preset versions | Equal (`1.0.0-alpha.10`) and never newer than web-shell's (`SdkVersionPlugin` fails the build otherwise) |
+| SDK and preset versions | Equal (`1.0.0-alpha.12`) and never newer than web-shell's (`SdkVersionPlugin` fails the build otherwise) |
 | Domain logic shared with another domain | None: nothing is imported from `mfe-admin`, `mfe-tender` or `mfe-dashboard`; the identity components are interim copies (ADR 0003) |
 
 ## 6. Migration roadmap

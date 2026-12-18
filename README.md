@@ -2,7 +2,7 @@
 
 Micro-frontend remote (`me`) for the Tender Management platform's personal area ("My account"): profile and signature, availability, delegations, AI and notification preferences, and security. Built on the platform SDK, loaded by web-shell at `/t/<slug>/me/*`.
 
-**Status:** not released. Screens G1–G6 are built and tested; see [ARCHITECTURE.md](ARCHITECTURE.md) for the structure and what is not proven, the [LLD](docs/lld/mfe-me-lld.md) for the design, and [implementation-notes](docs/lld/implementation-notes.md) for where the build departs from it.
+**Status:** not released. Screens G1–G6 are built and tested (SDK `1.0.0-alpha.12`, all dependencies current as of 2026-12-18); see [ARCHITECTURE.md](ARCHITECTURE.md) for the structure and what is not proven, the [LLD](docs/lld/mfe-me-lld.md) for the design, and [implementation-notes](docs/lld/implementation-notes.md) for where the build departs from it.
 
 ## Develop
 
@@ -10,6 +10,7 @@ Micro-frontend remote (`me`) for the Tender Management platform's personal area 
 export NODE_AUTH_TOKEN=$(gh auth token)   # @bcbp-solutions-fzc-llc/* packages come from GitHub Packages
 npm install
 npm run dev            # http://localhost:5007 (remoteEntry.js and the standalone page)
+npx playwright install chromium   # once, for `npm run test:browser`
 ```
 
 | Command | What it runs |
@@ -26,6 +27,6 @@ npm run dev            # http://localhost:5007 (remoteEntry.js and the standalon
 
 Nothing environment-specific is compiled in. Each environment's `/config/runtime.json` carries the platform settings and these flags (comma-separated):
 
-- `me.ai.models`: the AI models a member may pick (G4);
+- `me.ai.models`: the AI models a member may pick (G4); no service lists them yet (LLD §15 #9);
 - `me.notifications.eventTypes`: the notification event types (G5);
 - `me.signature.uploadOrigins`: the exact https origins a signature upload may go to (G1); empty hides Upload.

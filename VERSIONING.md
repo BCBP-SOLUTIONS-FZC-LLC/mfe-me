@@ -20,6 +20,6 @@ The contract, in full, is `docs/lld/mfe-me-lld.md` §4:
 
 | mfe-me | Container / manifest key | Platform packages | Needs web-shell |
 |---|---|---|---|
-| *next* (`main`) | `me` | `1.0.0-alpha.10` | on alpha.10 (web-shell `0.5.0`), with the `/me/*` route |
+| *next* (`main`) | `me` | `1.0.0-alpha.12` | on alpha.12 (web-shell `0.5.0`), with the `/me/*` route |
 
 See [CHANGELOG.md](CHANGELOG.md) for what each release changed.

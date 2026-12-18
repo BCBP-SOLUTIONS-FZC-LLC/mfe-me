@@ -51,7 +51,7 @@ export default function AiPreferencesPage() {
       <h1 className="text-xl font-semibold">{t('nav.ai')}</h1>
       <ReadOnlyNotice />
       {query.isError && <LoadFailed message={t('ai.failed')} error={query.error} onRetry={() => void query.refetch()} />}
-      {query.isPending && <p>{t('common.loading')}</p>}
+      {query.isPending && <p role="status">{t('common.loading')}</p>}
       {query.data && (
         <AiForm
           key={generation}
@@ -127,7 +127,7 @@ function AiForm({ saved, onReload }: { saved: LlmPreferences | undefined; onRelo
       </div>
       <div className="flex flex-col gap-5 p-5">
       {unavailable && <p role="status" className="notice notice-info">{t('ai.modelsUnavailable')}</p>}
-      <Field label={t('ai.model')} error={error?.field === 'model' ? error.text : undefined} hint={savedGone ? t('ai.modelGone') : undefined}>
+      <Field label={t('ai.model')} error={error?.field === 'model' ? error.text : undefined} hint={savedGone ? t('ai.modelGone') : t('ai.modelHint')}>
         {(ids) => (
           <select {...ids} className={input} value={model} disabled={!canWrite || unavailable} onChange={(e) => edit(setModel)(e.target.value)}>
             <option value="">{t('ai.modelEmpty')}</option>

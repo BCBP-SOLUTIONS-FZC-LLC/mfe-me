@@ -328,7 +328,7 @@ describe('delegations (G3)', () => {
     const server = withOne()
     open('/t/acme/me/delegations', { server })
     expect(await screen.findByText(/Review by .*: extend or cancel\./)).toBeInTheDocument()
-    await user().click(screen.getByRole('button', { name: 'Extend' }))
+    await user().click(screen.getByRole('button', { name: /^Extend delegation to/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Extend review' })
     await user().click(within(dialog).getByRole('button', { name: 'Extend' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -339,7 +339,7 @@ describe('delegations (G3)', () => {
   it('reassign that fails after the old one ended: the list shows the truth, not the old delegation', async () => {
     const server = withOne(true)
     open('/t/acme/me/delegations', { server })
-    await user().click(await screen.findByRole('button', { name: 'Reassign' }))
+    await user().click(await screen.findByRole('button', { name: /^Reassign delegation to/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Reassign delegation' })
     const select = within(dialog).getByRole('combobox', { name: 'Delegate' })
     // Alan is out of office: the service ends the current delegation, then refuses the new one.
@@ -355,7 +355,7 @@ describe('delegations (G3)', () => {
   it('refuses a reassignment that changes nothing before any request', async () => {
     const server = withOne(true)
     open('/t/acme/me/delegations', { server })
-    await user().click(await screen.findByRole('button', { name: 'Reassign' }))
+    await user().click(await screen.findByRole('button', { name: /^Reassign delegation to/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Reassign delegation' })
     await user().click(within(dialog).getByRole('button', { name: 'Reassign' }))
     expect(await within(dialog).findByText('Change something first.')).toBeInTheDocument()
@@ -365,14 +365,14 @@ describe('delegations (G3)', () => {
   it('cancel with a conflict: the dialog says it changed, and Reload shows what is there now', async () => {
     const server = withOne()
     open('/t/acme/me/delegations', { server })
-    await user().click(await screen.findByRole('button', { name: 'Cancel' }))
+    await user().click(await screen.findByRole('button', { name: /^Cancel delegation to/ }))
     const confirm = await screen.findByRole('dialog', { name: 'Cancel delegation' })
     server.state.delegations[0]!['record_version'] = 6
     await user().click(within(confirm).getByRole('button', { name: 'Cancel delegation' }))
     const conflict = await screen.findByRole('dialog', { name: 'This changed while you were editing' })
     await user().click(within(conflict).getByRole('button', { name: 'Reload' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    await user().click(await screen.findByRole('button', { name: 'Cancel' }))
+    await user().click(await screen.findByRole('button', { name: /^Cancel delegation to/ }))
     await user().click(within(await screen.findByRole('dialog', { name: 'Cancel delegation' })).getByRole('button', { name: 'Cancel delegation' }))
     await waitFor(() => expect(server.state.delegations).toHaveLength(0))
   })

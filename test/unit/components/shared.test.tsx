@@ -113,7 +113,7 @@ describe('ListEditor', () => {
     expect(screen.getByText('2 of 2')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Templates 2'), { target: { value: 'xyz' } })
     expect(screen.getByLabelText('Templates 2')).toHaveValue('xyz')
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0]!)
+    fireEvent.click(screen.getAllByRole('button', { name: /^Remove / })[0]!)
     expect(screen.getByText('1 of 2')).toBeInTheDocument()
     expect(screen.getByLabelText('Templates 1')).toHaveValue('xyz')
   })
@@ -141,5 +141,22 @@ describe('ListEditor multiline', () => {
     open(<H />)
     fireEvent.change(await screen.findByLabelText('Snippets 1'), { target: { value: 'two' } })
     expect(screen.getByLabelText('Snippets 1')).toHaveValue('two')
+  })
+})
+
+describe('Dialog stacking', () => {
+  it('closes only the top dialog on Escape', async () => {
+    const outer = rs.fn()
+    const inner = rs.fn()
+    open(
+      <>
+        <ConfirmDialog title="Outer" confirmLabel="Yes" onConfirm={() => {}} onCancel={outer}>a</ConfirmDialog>
+        <ConfirmDialog title="Inner" confirmLabel="Yes" onConfirm={() => {}} onCancel={inner}>b</ConfirmDialog>
+      </>,
+    )
+    await screen.findByRole('dialog', { name: 'Inner' })
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(inner).toHaveBeenCalledOnce()
+    expect(outer).not.toHaveBeenCalled()
   })
 })

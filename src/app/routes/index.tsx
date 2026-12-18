@@ -9,6 +9,8 @@ import SectionPlaceholder from '../../presentation/components/SectionPlaceholder
 import AiPreferencesPage from '../../presentation/pages/AiPreferencesPage'
 import AvailabilityPage from '../../presentation/pages/AvailabilityPage'
 import DelegationsPage from '../../presentation/pages/DelegationsPage'
+import InboxPage from '../../presentation/pages/notifications/InboxPage'
+import IntegrationsPage from '../../presentation/pages/notifications/IntegrationsPage'
 import NotificationPreferencesPage from '../../presentation/pages/NotificationPreferencesPage'
 import SecurityPage from '../../presentation/pages/SecurityPage'
 import ProfilePage from '../../presentation/pages/ProfilePage'
@@ -44,6 +46,8 @@ export function MeRoutes() {
         <Route path="delegations" element={<Section template="/t/:slug/me/delegations" title={TITLES.delegations}><DelegationsPage /></Section>} />
         <Route path="ai" element={<Section template="/t/:slug/me/ai" title={TITLES.ai}><AiPreferencesPage /></Section>} />
         <Route path="notifications" element={<Section template="/t/:slug/me/notifications" title={TITLES.notifications}><NotificationPreferencesPage /></Section>} />
+        <Route path="notifications/inbox" element={<Section template="/t/:slug/me/notifications/inbox" title={TITLES.notifications}><InboxPage /></Section>} />
+        <Route path="notifications/integrations" element={<Section template="/t/:slug/me/notifications/integrations" title={TITLES.notifications}><IntegrationsPage /></Section>} />
         <Route path="security" element={<Section template="/t/:slug/me/security" title={TITLES.security}><SecurityPage /></Section>} />
         {/* An unknown nested path (an old bookmark, a typo) goes to the index, not a blank page. */}
         <Route path="*" element={<Navigate to=".." relative="route" replace />} />

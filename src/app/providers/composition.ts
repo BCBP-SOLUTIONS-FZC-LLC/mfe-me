@@ -4,6 +4,7 @@
 import type { ApiClient } from '@bcbp-solutions-fzc-llc/frontend-sdk/http'
 import type { MeServices } from '../../presentation/features/services'
 import { createDelegationAdapter } from '../../infrastructure/api/delegation'
+import { createNotificationAdapter } from '../../infrastructure/api/notification'
 import { createOrgDirectoryAdapter } from '../../infrastructure/api/orgDirectory'
 import { problemReader } from '../../infrastructure/api/problem'
 import type { ApiScope } from '../../infrastructure/api/scope'
@@ -43,6 +44,7 @@ export function createMeServices(o: CompositionOptions): MeServices {
     userProfile: createUserProfileAdapter(scope),
     delegation: createDelegationAdapter(scope),
     orgDirectory: createOrgDirectoryAdapter(scope),
+    notification: createNotificationAdapter(scope),
     signatureStorage: createSignatureStorage(() => options.uploadOrigins),
   }
 }

@@ -28,9 +28,26 @@ export function accountConsoleUrl(realm: string | undefined, section: AccountSec
   return `${origin}/realms/${encodeURIComponent(realm)}/account/${ACCOUNT_PATHS[section]}`
 }
 
+/** Hosts a chat-provider consent or link URL may point at: https only, and only these providers. */
+const PROVIDER_HOSTS = [/(^|\.)slack\.com$/, /(^|\.)microsoftonline\.com$/, /(^|\.)microsoft\.com$/]
+
+export function isProviderUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && PROVIDER_HOSTS.some((h) => h.test(url.hostname))
+  } catch {
+    return false
+  }
+}
+
 export function createNavigation(workspacePrefix: string, realm?: string): MeNavigation {
   return {
     toAdminSettings: () => navigate(ADMIN_REMOTE, `${workspacePrefix}${ADMIN_SETTINGS_PATH}`),
+    redirectToProvider: (url) => {
+      if (!isProviderUrl(url)) return false
+      window.location.assign(url)
+      return true
+    },
     accountConsoleUrl: (section) => accountConsoleUrl(realm, section),
     isSharedConsole: () => realm !== undefined && realm === tryGetConfig()?.auth.trialRealm,
   }

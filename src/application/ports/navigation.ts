@@ -13,6 +13,8 @@ export interface MeNavigation {
    * user input. The deep-link paths depend on the Keycloak version (LLD §15 #13), so every section is the root today.
    */
   accountConsoleUrl(section: AccountSection): string | undefined
+  /** Sends the browser to a Slack or Microsoft consent URL the service returned; false (and no move) for any other URL. */
+  redirectToProvider(url: string): boolean
   /** Whether this workspace is on the shared trial realm, whose console is shared by every trial (G6 says so). */
   isSharedConsole(): boolean
 }

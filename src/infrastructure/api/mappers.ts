@@ -6,13 +6,14 @@
 import type { Availability, AvailabilityUpdate } from '../../domain/entities/availability'
 import type { Delegation, DelegationCreate, DelegationExtend, DelegationExtended, DelegationPolicy, DelegationReassign } from '../../domain/entities/delegation'
 import type { MemberPage, RoleLabel, TenantDepartment } from '../../domain/entities/directory'
+import type { ChatRelink, InboxPage, MyChannel, NotificationTypeInfo, TenantIntegration } from '../../domain/entities/notifications'
 import type { LlmPreferences, LlmPreferencesUpdate, NotificationPreference } from '../../domain/entities/preferences'
 import type { Credentials, EmbeddedAvailability, MyProfile, ProfilePatch, UserBatch, UserSummary } from '../../domain/entities/profile'
 import type { PresignedUpload, PresignRequest, SignatureConfirmation, SignatureConfirmRequest } from '../../domain/entities/signature'
 import { parseCursor } from '../../domain/value-objects/Cursor'
 import { parseInstant } from '../../domain/value-objects/Instant'
 import { recordVersion } from '../../domain/value-objects/RecordVersion'
-import { AVAILABILITY, CHANNELS, DELEGATION_SCOPES, DELEGATION_STATUSES, DEPARTMENT_LEVELS, URGENCY, USER_SOURCES, USER_STATUSES, WRITING_TONES, type Channel } from '../../domain/vocabulary'
+import { AVAILABILITY, CHANNELS, DELEGATION_SCOPES, DELEGATION_STATUSES, CHAT_PROVIDERS, DEPARTMENT_LEVELS, URGENCY, USER_SOURCES, USER_STATUSES, WRITING_TONES, type Channel } from '../../domain/vocabulary'
 import { MappingError, arrayOrEmpty, boolean, integer, object, oneOf, optBoolean, optInteger, optString, string, type Json } from './readers'
 
 const version = (o: Json, key: string, path: string) => {
@@ -303,5 +304,70 @@ export function toRoleLabels(body: unknown): RoleLabel[] {
     const path = `roleLabels.items[${i}]`
     const o = object(v, path)
     return { roleCode: oneOf(o, 'role_code', DEPARTMENT_LEVELS, path), displayName: string(o, 'display_name', path), recordVersion: version(o, 'record_version', path) }
+  })
+}
+
+// ── Notification service (shapes inferred; pin to its Swagger when vendored) ───────────────────
+
+export function toInboxPage(body: unknown): InboxPage {
+  const o = object(body, 'notifications')
+  const items = arrayOrEmpty(o['items'], 'notifications.items').map((v, i) => {
+    const n = object(v, `notifications.items[${i}]`)
+    const path = `notifications.items[${i}]`
+    const body = optString(n, 'body')
+    const createdAt = optInstant(n, 'created_at')
+    return {
+      id: string(n, 'id', path),
+      type: string(n, 'type', path),
+      title: string(n, 'title', path),
+      ...(body ? { body } : {}),
+      read: typeof n['read_at'] === 'string' || optBoolean(n, 'read') === true,
+      archived: typeof n['archived_at'] === 'string' || optBoolean(n, 'archived') === true,
+      ...(createdAt ? { createdAt } : {}),
+    }
+  })
+  const next = optString(o, 'next_cursor')
+  return { items, ...(next ? { nextCursor: next } : {}) }
+}
+
+export function toUnreadCount(body: unknown): number {
+  return integer(object(body, 'unread'), 'count', 'unread')
+}
+
+const provider = (v: unknown) => CHAT_PROVIDERS.find((p) => p === v)
+
+export function toMyChannels(body: unknown): MyChannel[] {
+  const o = object(body, 'channels')
+  return arrayOrEmpty(o['items'] ?? o['channels'], 'channels.items').map((v, i) => {
+    const c = object(v, `channels.items[${i}]`)
+    const p = provider(c['provider'])
+    return { channel: string(c, 'channel', `channels.items[${i}]`), enabled: optBoolean(c, 'enabled') ?? true, ...(p ? { provider: p } : {}), linked: optBoolean(c, 'linked') ?? false }
+  })
+}
+
+export function toChatRelink(body: unknown): ChatRelink {
+  return { url: string(object(body, 'relink'), 'url', 'relink') }
+}
+
+/** Only types a member may set preferences for: editable, and active or awaiting a source. */
+export function toNotificationTypes(body: unknown): NotificationTypeInfo[] {
+  const o = object(body, 'notification_types')
+  return arrayOrEmpty(o['items'] ?? o['types'], 'notification_types.items').flatMap((v, i) => {
+    const t = object(v, `notification_types.items[${i}]`)
+    const status = optString(t, 'status')
+    if (optBoolean(t, 'prefs_editable') !== true || (status !== undefined && status !== 'active' && status !== 'awaiting_source')) return []
+    return [{ code: string(t, 'code', `notification_types.items[${i}]`), category: optString(t, 'category') ?? '' }]
+  })
+}
+
+export function toTenantIntegrations(body: unknown): TenantIntegration[] {
+  const o = object(body, 'integrations')
+  return arrayOrEmpty(o['items'] ?? o['integrations'], 'integrations.items').flatMap((v, i) => {
+    const t = object(v, `integrations.items[${i}]`)
+    const p = provider(t['provider'])
+    if (!p) return []
+    const name = optString(t, 'workspace_name')
+    const channel = optString(t, 'default_channel')
+    return [{ provider: p, connected: optBoolean(t, 'connected') ?? false, ...(name ? { workspaceName: name } : {}), ...(channel ? { defaultChannel: channel } : {}) }]
   })
 }

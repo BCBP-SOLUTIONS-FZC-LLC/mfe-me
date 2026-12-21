@@ -8,6 +8,7 @@ import {
   isOoo,
   isOpenEnded,
   planAiPreferences,
+  planDefaultChannel,
   planAvailability,
   planCancel,
   planDelegation,
@@ -452,4 +453,18 @@ describe('limits', () => {
     expect(policy.maxDurationDays).toBe(90)
     expect(version(1)).toBe(1)
   })
+})
+
+describe('planDefaultChannel', () => {
+  it('accepts a changed, trimmed channel', () => expect(planDefaultChannel(' tenders ', 'general')).toEqual({ ok: true, value: 'tenders' }))
+  it('refuses no change, even with stray spaces', () => {
+    expect(planDefaultChannel('general ', 'general')).toMatchObject({ ok: false, failure: 'no-change' })
+    expect(planDefaultChannel('', undefined)).toMatchObject({ ok: false, failure: 'no-change' })
+  })
+  it('refuses an empty channel when one is set', () => expect(planDefaultChannel('  ', 'general')).toMatchObject({ ok: false, failure: 'channel-required' }))
+  it('refuses one over the limit, and accepts exactly the limit', () => {
+    expect(planDefaultChannel('x'.repeat(201), undefined)).toMatchObject({ ok: false, failure: 'channel-too-long' })
+    expect(planDefaultChannel('x'.repeat(200), undefined).ok).toBe(true)
+  })
+  it('refuses control characters', () => expect(planDefaultChannel('a\u0007b', undefined)).toMatchObject({ ok: false, failure: 'channel-invalid' }))
 })

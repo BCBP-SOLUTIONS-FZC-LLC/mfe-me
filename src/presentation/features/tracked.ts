@@ -28,18 +28,19 @@ export function useTrackedQuery<T>(o: QueryOptions<T>) {
     enabled: ready && (o.enabled ?? true),
     ...(o.staleTime !== undefined ? { staleTime: o.staleTime } : {}),
     ...(o.refetchInterval ? { refetchInterval: (query: { state: { data: T | undefined } }) => o.refetchInterval!(query.state.data) } : {}),
-    queryFn: async ({ signal }) => {
-      const load = telemetry.loadStarted(o.resource)
-      try {
-        const data = await o.queryFn(signal)
-        load.finish('success')
-        return data
-      } catch (error) {
-        const outcome = problems.loadOutcomeOf(error)
-        if (outcome) load.finish(outcome)
-        throw error
-      }
-    },
+    queryFn: ({ signal }) =>
+      telemetry.traced('load', o.resource, async () => {
+        const load = telemetry.loadStarted(o.resource)
+        try {
+          const data = await o.queryFn(signal)
+          load.finish('success')
+          return data
+        } catch (error) {
+          const outcome = problems.loadOutcomeOf(error)
+          if (outcome) load.finish(outcome, error)
+          throw error
+        }
+      }),
   })
 }
 
@@ -60,18 +61,19 @@ export function useTrackedInfiniteQuery<P>(o: InfiniteOptions<P>) {
     enabled: ready && (o.enabled ?? true),
     initialPageParam: undefined,
     getNextPageParam: (last) => o.nextCursor(last),
-    queryFn: async ({ pageParam, signal }) => {
-      const load = telemetry.loadStarted(o.resource)
-      try {
-        const page = await o.queryFn(pageParam, signal)
-        load.finish('success')
-        return page
-      } catch (error) {
-        const outcome = problems.loadOutcomeOf(error)
-        if (outcome) load.finish(outcome)
-        throw error
-      }
-    },
+    queryFn: ({ pageParam, signal }) =>
+      telemetry.traced('load', o.resource, async () => {
+        const load = telemetry.loadStarted(o.resource)
+        try {
+          const page = await o.queryFn(pageParam, signal)
+          load.finish('success')
+          return page
+        } catch (error) {
+          const outcome = problems.loadOutcomeOf(error)
+          if (outcome) load.finish(outcome, error)
+          throw error
+        }
+      }),
   })
 }
 
@@ -87,18 +89,19 @@ export function useTrackedMutation<V, R>(o: MutationOptions<V, R>) {
   const { keys } = useMeKeys()
   const queryClient = useQueryClient()
   return useMutation<R, Error, V>({
-    mutationFn: async (variables) => {
-      const write = telemetry.actionStarted(o.action)
-      try {
-        const result = await o.mutationFn(variables)
-        write.finish('success')
-        return result
-      } catch (error) {
-        const outcome = problems.outcomeOf(error)
-        if (outcome) write.finish(outcome)
-        throw error
-      }
-    },
+    mutationFn: (variables) =>
+      telemetry.traced('action', o.action, async () => {
+        const write = telemetry.actionStarted(o.action)
+        try {
+          const result = await o.mutationFn(variables)
+          write.finish('success')
+          return result
+        } catch (error) {
+          const outcome = problems.outcomeOf(error)
+          if (outcome) write.finish(outcome, error)
+          throw error
+        }
+      }),
     onSuccess: async (result, variables) => {
       await Promise.all((o.invalidate?.(keys, result, variables) ?? []).map((queryKey) => queryClient.invalidateQueries({ queryKey })))
     },

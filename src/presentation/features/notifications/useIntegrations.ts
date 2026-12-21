@@ -2,6 +2,7 @@
 // a refusal comes back as a problem the page shows.
 import type { ChatProvider } from '../../../domain/vocabulary'
 import { useMeUseCases } from '../services'
+import { useFollowProviderLink } from './providerLink'
 import { useTrackedMutation, useTrackedQuery } from '../tracked'
 import { useMeKeys } from '../workspace'
 
@@ -13,7 +14,13 @@ export function useIntegrations() {
 
 export function useInstallIntegration() {
   const useCases = useMeUseCases()
-  return useTrackedMutation<ChatProvider, { url: string }>({ action: 'connect_integration', mutationFn: (p) => useCases.installIntegration.execute(p) })
+  const follow = useFollowProviderLink()
+  return useTrackedMutation<ChatProvider, void>({
+    action: 'connect_integration',
+    mutationFn: async (p) => {
+      follow((await useCases.installIntegration.execute(p)).url)
+    },
+  })
 }
 
 export function useSetDefaultChannel() {

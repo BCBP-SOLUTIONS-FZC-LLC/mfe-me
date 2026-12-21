@@ -37,7 +37,14 @@ export function accountConsoleUrl(realm: string | undefined, section: AccountSec
  */
 export const PROVIDER_ORIGINS = ['https://slack.com', 'https://login.microsoftonline.com', 'https://login.microsoft.com'] as const
 
-export const isProviderUrl = (value: string): boolean => isAllowedOrigin(value, PROVIDER_ORIGINS)
+export function isProviderUrl(value: string): boolean {
+  // isAllowedOrigin also lets the page's own origin through; a provider link must be one of the exact origins.
+  try {
+    return isAllowedOrigin(value, PROVIDER_ORIGINS) && (PROVIDER_ORIGINS as readonly string[]).includes(new URL(value).origin)
+  } catch {
+    return false
+  }
+}
 
 export function createNavigation(workspacePrefix: string, realm?: string): MeNavigation {
   return {

@@ -12,6 +12,8 @@ import MeLayout from '../../../src/app/layouts/MeLayout'
 import AiPreferencesPage from '../../../src/presentation/pages/AiPreferencesPage'
 import AvailabilityPage from '../../../src/presentation/pages/AvailabilityPage'
 import DelegationsPage from '../../../src/presentation/pages/DelegationsPage'
+import InboxPage from '../../../src/presentation/pages/notifications/InboxPage'
+import IntegrationsPage from '../../../src/presentation/pages/notifications/IntegrationsPage'
 import NotificationPreferencesPage from '../../../src/presentation/pages/NotificationPreferencesPage'
 import ProfilePage from '../../../src/presentation/pages/ProfilePage'
 import SecurityPage from '../../../src/presentation/pages/SecurityPage'
@@ -280,6 +282,58 @@ describe('Notification preferences (G5)', () => {
     renderPage(<NotificationPreferencesPage />, { readOnly: true, services: events })
     await screen.findByText('Workspace is read-only (subscription ended).')
     await expectAccessible('notifications read-only')
+  })
+})
+
+describe('Notification inbox, chat links and integrations', () => {
+  const note = (id: string, over = {}) => ({ id, type: 'work.task_assigned', title: `Task ${id}`, read: false, archived: false, ...over })
+
+  it('the inbox: populated, empty, an error, read-only', async () => {
+    const iam = createFakeIam()
+    iam.inbox.items = [note('1'), note('2', { read: true, body: 'Details' })]
+    const a = renderPage(<InboxPage />, { iam })
+    await screen.findByText('Task 1')
+    await expectAccessible('inbox populated')
+    a.unmount()
+    const b = renderPage(<InboxPage />)
+    await screen.findByText('You are all caught up.')
+    await expectAccessible('inbox empty')
+    b.unmount()
+    const bad = createFakeIam()
+    bad.failNext('listInbox', problem(500, 'INTERNAL'))
+    const c = renderPage(<InboxPage />, { iam: bad })
+    await screen.findByText(/We couldn't load your notifications\./)
+    await expectAccessible('inbox error')
+    c.unmount()
+    renderPage(<InboxPage />, { iam, readOnly: true })
+    await screen.findByText('Workspace is read-only (subscription ended).')
+    await expectAccessible('inbox read-only')
+  })
+
+  it('the chat links on the preferences page: linked and not linked, and a failure', async () => {
+    const iam = createFakeIam()
+    iam.inbox.channels = [{ channel: 'chat', provider: 'slack', enabled: true, linked: true }, { channel: 'chat', provider: 'teams', enabled: true, linked: false }]
+    renderPage(<NotificationPreferencesPage />, { iam, services: events })
+    await screen.findByRole('button', { name: 'Unlink: Slack' })
+    await expectAccessible('chat links')
+    iam.failNext('unlinkChat', problem(503, 'INTERNAL'))
+    await user().click(screen.getByRole('button', { name: 'Unlink: Slack' }))
+    await screen.findByRole('alert')
+    await expectAccessible('chat links error')
+  })
+
+  it('the integrations: connected and not, the channel error, the disconnect dialog', async () => {
+    const iam = createFakeIam()
+    iam.inbox.integrations = [{ provider: 'teams', connected: true, workspaceName: 'Acme', defaultChannel: 'general' }, { provider: 'slack', connected: false }]
+    renderPage(<IntegrationsPage />, { iam })
+    await screen.findByRole('button', { name: 'Disconnect Microsoft Teams' })
+    await expectAccessible('integrations')
+    await user().click(screen.getByRole('button', { name: 'Save default channel for Microsoft Teams' }))
+    await screen.findByText('The channel is already set to that.')
+    await expectAccessible('integrations channel error')
+    await user().click(screen.getByRole('button', { name: 'Disconnect Microsoft Teams' }))
+    await screen.findByRole('dialog', { name: 'Disconnect Microsoft Teams?' })
+    await expectAccessible('integrations disconnect dialog')
   })
 })
 

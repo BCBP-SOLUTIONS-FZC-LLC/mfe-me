@@ -28,6 +28,7 @@ export function fakeServices(over: Partial<MeServices> = {}): { services: MeServ
     loadStarted: (resource) => measure((outcome) => recorded.loads.push({ resource, outcome })),
     actionStarted: (action) => measure((outcome) => recorded.actions.push({ action, outcome })),
     signatureUploadFailed: (stage) => void recorded.uploadFailures.push(stage),
+    traced: (_kind, _name, work) => work(),
   }
   const services: MeServices = {
     telemetry,

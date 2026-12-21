@@ -104,8 +104,8 @@ describe('the SDK is used, not reimplemented', () => {
   it('sends traces and telemetry only through the SDK: no hand-made beacon, observer, socket, span header or request ID', () => {
     expect(offenders(/\b(PerformanceObserver|sendBeacon)\b|performance\.(mark|measure)\(|new (WebSocket|EventSource)\b/)).toEqual([])
     expect(offenders(/['"`](traceparent|tracestate|baggage|x-request-id|x-trace-id|x-correlation-id)['"`]/i)).toEqual([])
-    // The tracer API is the SDK's, and a span would belong in infrastructure, so none is used outside it today.
-    expect(offenders(/\b(getTracer|withSpan|injectTraceHeaders|bindTraceContext)\b/)).toEqual([])
+    // The tracer API is the SDK's, and spans are made in one place: infrastructure/telemetry/signals.ts.
+    expect(offenders(/\b(getTracer|withSpan|injectTraceHeaders|bindTraceContext)\b/, { 'src/infrastructure/telemetry/signals.ts': 'the one place spans are made' })).toEqual([])
   })
 
   it('keeps logging out of domain/ and application/ (they are free of the SDK)', () => {

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from '@rstest/core'
 import { isProviderUrl } from '../../../src/infrastructure/federation/navigation'
@@ -19,11 +19,11 @@ describe('InboxPage', () => {
     const { recorded } = renderPage(<InboxPage />, { iam })
     expect(await screen.findByText('Task 1')).toBeInTheDocument()
     expect(await screen.findByText('2 unread')).toBeInTheDocument()
-    await user().click(screen.getAllByRole('button', { name: 'Mark as read' })[0]!)
+    await user().click(screen.getAllByRole('button', { name: /^Mark as read: / })[0]!)
     expect(await screen.findByText('1 unread')).toBeInTheDocument()
     await user().click(screen.getByRole('button', { name: 'Mark all as read' }))
     expect(await screen.findByText('0 unread')).toBeInTheDocument()
-    await user().click(screen.getAllByRole('button', { name: 'Archive' })[0]!)
+    await user().click(screen.getAllByRole('button', { name: /^Archive: / })[0]!)
     expect(screen.queryByText('Task 1')).not.toBeInTheDocument()
     expect(recorded.actions.map((a) => a.action)).toEqual(['mark_notification_read', 'mark_all_notifications_read', 'archive_notification'])
   })
@@ -46,7 +46,7 @@ describe('InboxPage', () => {
     await user().click(screen.getByRole('checkbox', { name: 'Unread only' }))
     expect(await screen.findByText('Task 2')).toBeInTheDocument()
     expect(screen.queryByText('Task 1')).not.toBeInTheDocument()
-    await user().click(screen.getByRole('button', { name: 'Mark as read' }))
+    await user().click(screen.getByRole('button', { name: /^Mark as read: / }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
   })
 })
@@ -55,12 +55,12 @@ describe('chat links on the preferences page', () => {
   it('links through the provider, confirms and unlinks; refuses a foreign URL', async () => {
     const iam = createFakeIam()
     const { recorded } = renderPage(<NotificationPreferencesPage />, { iam })
-    const link = await screen.findAllByRole('button', { name: 'Link' })
+    const link = await screen.findAllByRole('button', { name: /^Link: / })
     await user().click(link[0]!)
     expect(recorded.navigated).toContain('provider:https://slack.com/oauth/v2/authorize?state=x')
-    await user().click(screen.getAllByRole('button', { name: 'Confirm link' })[0]!)
-    expect(await screen.findByRole('button', { name: 'Unlink' })).toBeInTheDocument()
-    await user().click(screen.getByRole('button', { name: 'Unlink' }))
+    await user().click(screen.getAllByRole('button', { name: /^Confirm link: / })[0]!)
+    expect(await screen.findByRole('button', { name: /^Unlink: / })).toBeInTheDocument()
+    await user().click(screen.getByRole('button', { name: /^Unlink: / }))
     expect(await screen.findAllByText('Not linked')).toHaveLength(2)
   })
 
@@ -83,10 +83,10 @@ describe('IntegrationsPage', () => {
     const box = screen.getByRole('textbox', { name: 'Default channel for Microsoft Teams' })
     await user().clear(box)
     await user().type(box, 'tenders')
-    await user().click(screen.getByRole('button', { name: 'Save' }))
+    await user().click(screen.getByRole('button', { name: 'Save default channel for Microsoft Teams' }))
     await screen.findByDisplayValue('tenders')
-    await user().click(screen.getByRole('button', { name: 'Disconnect' }))
-    await user().click(await screen.findByRole('button', { name: 'Disconnect', description: '' }).catch(() => screen.getAllByRole('button', { name: 'Disconnect' }).at(-1)!))
+    await user().click(screen.getByRole('button', { name: 'Disconnect Microsoft Teams' }))
+    await user().click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Disconnect' }))
     expect(await screen.findAllByText('Not connected')).toHaveLength(2)
   })
 
@@ -100,16 +100,63 @@ describe('IntegrationsPage', () => {
   })
 })
 
+describe('accessibility behaviour of the new screens', () => {
+  it('announces a result and moves focus to the unread count when a row leaves', async () => {
+    const iam = createFakeIam()
+    iam.inbox.items = [note('1')]
+    renderPage(<InboxPage />, { iam })
+    await user().click(await screen.findByRole('button', { name: 'Archive: Task 1' }))
+    expect(await screen.findByText('Archived.')).toBeInTheDocument()
+    expect(screen.getByText('0 unread')).toHaveFocus()
+  })
+
+  it('clears an earlier failure when the next action starts, so a stale error never lingers', async () => {
+    const iam = createFakeIam()
+    iam.inbox.items = [note('1'), note('2')]
+    iam.failNext('markRead', problem(503, 'INTERNAL'))
+    renderPage(<InboxPage />, { iam })
+    await user().click((await screen.findAllByRole('button', { name: /^Mark as read: / }))[0]!)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await user().click(screen.getAllByRole('button', { name: /^Archive: / })[0]!)
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    expect(await screen.findByText('Archived.')).toBeInTheDocument()
+  })
+
+  it('moves focus to the provider row after an unlink and announces it', async () => {
+    const iam = createFakeIam()
+    iam.inbox.channels = [{ channel: 'chat', provider: 'slack', enabled: true, linked: true }]
+    renderPage(<NotificationPreferencesPage />, { iam })
+    await user().click(await screen.findByRole('button', { name: 'Unlink: Slack' }))
+    expect(await screen.findByText('Unlinked.')).toBeInTheDocument()
+    expect(screen.getByText('Slack', { selector: 'li > span' }).closest('li')).toHaveFocus()
+  })
+
+  it('names the provider on each integration button and validates the channel before sending', async () => {
+    const iam = createFakeIam()
+    iam.inbox.integrations = [{ provider: 'teams', connected: true, defaultChannel: 'general' }, { provider: 'slack', connected: false }]
+    renderPage(<IntegrationsPage />, { iam })
+    expect(await screen.findByRole('button', { name: 'Disconnect Microsoft Teams' })).toBeInTheDocument()
+    const box = screen.getByRole('textbox', { name: 'Default channel for Microsoft Teams' })
+    await user().click(screen.getByRole('button', { name: 'Save default channel for Microsoft Teams' }))
+    expect(await screen.findByText('The channel is already set to that.')).toBeInTheDocument()
+    await user().clear(box)
+    await user().click(screen.getByRole('button', { name: 'Save default channel for Microsoft Teams' }))
+    expect(await screen.findByText('Enter a channel.')).toBeInTheDocument()
+    expect(box).toHaveAttribute('aria-invalid', 'true')
+    expect(iam.calls).not.toContain('setDefaultChannel')
+  })
+})
+
 describe('refused provider URLs and failures', () => {
   it('shows an unusable link URL and a failed relink on the preferences page', async () => {
     const iam = createFakeIam()
     iam.inbox.consentUrl = 'https://evil.example/'
     const { recorded } = renderPage(<NotificationPreferencesPage />, { iam })
-    await user().click((await screen.findAllByRole('button', { name: 'Link' }))[0]!)
+    await user().click((await screen.findAllByRole('button', { name: /^Link: / }))[0]!)
     expect(await screen.findByText("The link we were given isn't one we can open.")).toBeInTheDocument()
     expect(recorded.navigated).toEqual([])
     iam.failNext('relinkChat', problem(500, 'INTERNAL'))
-    await user().click(screen.getAllByRole('button', { name: 'Link' })[0]!)
+    await user().click(screen.getAllByRole('button', { name: /^Link: / })[0]!)
     expect(await screen.findAllByRole('alert')).not.toHaveLength(0)
   })
 
@@ -130,7 +177,7 @@ describe('refused provider URLs and failures', () => {
     const iam = createFakeIam()
     iam.inbox.items = [note('1')]
     renderPage(<InboxPage />, { iam, readOnly: true })
-    expect(await screen.findByRole('button', { name: 'Mark as read' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: /^Mark as read: / })).toBeDisabled()
   })
 })
 
@@ -139,6 +186,15 @@ describe('notification service mappers', () => {
     expect(toInboxPage({ items: [{ id: 'a', type: 't', title: 'T', read_at: '2026-01-01T00:00:00Z', created_at: '2026-01-01T00:00:00Z', body: 'b' }], next_cursor: 'n' })).toMatchObject({ nextCursor: 'n', items: [{ id: 'a', read: true, archived: false, body: 'b' }] })
     expect(toInboxPage({ items: null }).items).toEqual([])
     expect(() => toInboxPage({ items: [{ id: 1 }] })).toThrow()
+  })
+  it('fails loudly when a list key or the count is missing, instead of reading an empty list', () => {
+    expect(() => toInboxPage({ notifications: [] })).toThrow()
+    expect(() => toMyChannels({})).toThrow()
+    expect(() => toNotificationTypes({ data: [] })).toThrow()
+    expect(() => toTenantIntegrations({})).toThrow()
+    expect(() => toUnreadCount({ total: 1 })).toThrow()
+    expect(toUnreadCount({ unread_count: 4 })).toBe(4)
+    expect(toInboxPage({ items: null }).items).toEqual([])
   })
   it('accepts the alternate list keys and boolean flags', () => {
     expect(toInboxPage({ items: [{ id: 'a', type: 't', title: 'T', read: true, archived: true }] }).items[0]).toMatchObject({ read: true, archived: true })
@@ -164,5 +220,7 @@ describe('isProviderUrl', () => {
     expect(isProviderUrl('javascript:alert(1)')).toBe(false)
     expect(isProviderUrl('https://slack.com:8443/x')).toBe(false)
     expect(isProviderUrl('https://app.slack.com/x')).toBe(false)
+    expect(isProviderUrl(`${window.location.origin}/me`)).toBe(false)
+    expect(isProviderUrl('/relative')).toBe(false)
   })
 })

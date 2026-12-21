@@ -262,7 +262,7 @@ export function createFakeIam() {
     },
     async unreadCount() {
       gate('unreadCount')
-      return inbox.items.filter((n) => !n.read).length
+      return inbox.items.filter((n) => !n.read && !n.archived).length
     },
     async markRead(id) {
       gate('markRead')

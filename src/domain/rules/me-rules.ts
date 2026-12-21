@@ -51,6 +51,8 @@ export const LIMITS = {
   // The User Profile Swagger sets only the counts (templates 20, snippets 10) and no per-item length, so none is
   // enforced here (the v0.2 spec's 500 / 1,000 characters were dropped: LLM spec v0.6.1 G4).
   snippets: 10,
+  /** A Slack or Teams default channel (a name or an ID); the service re-checks (inferred: no Swagger yet). */
+  defaultChannel: 200,
   eventType: 100,
   notificationRows: 50,
   extendDaysMax: 180,
@@ -543,4 +545,18 @@ export function planNotificationPreferences(
   const after = list.map(canonical).sort()
   if (before.length === after.length && before.every((x, i) => x === after[i])) return refuse('no-change')
   return ok(list)
+}
+
+// ── Tenant integrations: the default channel ──────────────────────────────────────────────────
+
+export type DefaultChannelFailure = 'channel-required' | 'channel-too-long' | 'channel-invalid' | 'no-change'
+
+/** The channel to send to `PUT /tenant/integrations/:provider/default-channel`, or why not. Validates only what changed. */
+export function planDefaultChannel(draft: string, current: string | undefined): Planned<string, DefaultChannelFailure> {
+  const channel = draft.trim()
+  if (channel === (current ?? '')) return refuse('no-change', 'channel')
+  if (channel.length === 0) return refuse('channel-required', 'channel')
+  if ([...channel].length > LIMITS.defaultChannel) return refuse('channel-too-long', 'channel')
+  if (hasControlChars(channel)) return refuse('channel-invalid', 'channel')
+  return ok(channel)
 }

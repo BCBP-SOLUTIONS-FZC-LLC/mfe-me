@@ -118,9 +118,22 @@ describe('ListEditor', () => {
     expect(screen.getByLabelText('Templates 1')).toHaveValue('xyz')
   })
 
+  it('never drops focus to the page body: Add focuses the new row, Remove the next row, then Add', async () => {
+    open(<Harness initial={['a', 'b']} maxItems={5} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add' }))
+    expect(screen.getByLabelText('Templates 3')).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Templates 1' }))
+    expect(screen.getByLabelText('Templates 1')).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Templates 2' }))
+    expect(screen.getByLabelText('Templates 1')).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Templates 1' }))
+    expect(screen.getByRole('button', { name: 'Add' })).toHaveFocus()
+  })
+
   it('stops adding at the bound and flags a row over its length (without cutting it)', async () => {
     open(<Harness initial={['abcd', 'b']} />)
-    expect(await screen.findByRole('button', { name: 'Add' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Add' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByText("You've reached the limit of 2.")).toBeInTheDocument()
     expect(screen.getByLabelText('Templates 1')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Templates 1')).toHaveValue('abcd')
     expect(screen.getByLabelText('Templates 2')).not.toHaveAttribute('aria-invalid')

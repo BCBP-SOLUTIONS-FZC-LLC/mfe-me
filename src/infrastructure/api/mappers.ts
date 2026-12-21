@@ -14,7 +14,7 @@ import { parseCursor } from '../../domain/value-objects/Cursor'
 import { parseInstant } from '../../domain/value-objects/Instant'
 import { recordVersion } from '../../domain/value-objects/RecordVersion'
 import { AVAILABILITY, CHANNELS, DELEGATION_SCOPES, DELEGATION_STATUSES, CHAT_PROVIDERS, DEPARTMENT_LEVELS, URGENCY, USER_SOURCES, USER_STATUSES, WRITING_TONES, type Channel } from '../../domain/vocabulary'
-import { MappingError, arrayOrEmpty, boolean, integer, object, oneOf, oneOfOr, optBoolean, optInteger, optString, string, type Json } from './readers'
+import { MappingError, arrayOrEmpty, boolean, integer, listOf, object, oneOf, oneOfOr, optBoolean, optInteger, optString, string, type Json } from './readers'
 
 const version = (o: Json, key: string, path: string) => {
   try {
@@ -320,7 +320,7 @@ export function toRoleLabels(body: unknown): RoleLabel[] {
 
 export function toInboxPage(body: unknown): InboxPage {
   const o = object(body, 'notifications')
-  const items = arrayOrEmpty(o['items'], 'notifications.items').map((v, i) => {
+  const items = listOf(o, ['items'], 'notifications').map((v, i) => {
     const n = object(v, `notifications.items[${i}]`)
     const path = `notifications.items[${i}]`
     const body = optString(n, 'body')
@@ -340,14 +340,17 @@ export function toInboxPage(body: unknown): InboxPage {
 }
 
 export function toUnreadCount(body: unknown): number {
-  return integer(object(body, 'unread'), 'count', 'unread')
+  const o = object(body, 'unread')
+  // The key is not in any Swagger yet: accept the likely names, and fail if none is there.
+  const key = ['count', 'unread_count', 'unread'].find((k) => typeof o[k] === 'number') ?? 'count'
+  return integer(o, key, 'unread')
 }
 
 const provider = (v: unknown) => CHAT_PROVIDERS.find((p) => p === v)
 
 export function toMyChannels(body: unknown): MyChannel[] {
   const o = object(body, 'channels')
-  return arrayOrEmpty(o['items'] ?? o['channels'], 'channels.items').map((v, i) => {
+  return listOf(o, ['items', 'channels'], 'channels').map((v, i) => {
     const c = object(v, `channels.items[${i}]`)
     const p = provider(c['provider'])
     return { channel: string(c, 'channel', `channels.items[${i}]`), enabled: optBoolean(c, 'enabled') ?? true, ...(p ? { provider: p } : {}), linked: optBoolean(c, 'linked') ?? false }
@@ -361,7 +364,7 @@ export function toChatRelink(body: unknown): ChatRelink {
 /** Only types a member may set preferences for: editable, and active or awaiting a source. */
 export function toNotificationTypes(body: unknown): NotificationTypeInfo[] {
   const o = object(body, 'notification_types')
-  return arrayOrEmpty(o['items'] ?? o['types'], 'notification_types.items').flatMap((v, i) => {
+  return listOf(o, ['items', 'types'], 'notification_types').flatMap((v, i) => {
     const t = object(v, `notification_types.items[${i}]`)
     const status = optString(t, 'status')
     if (optBoolean(t, 'prefs_editable') !== true || (status !== undefined && status !== 'active' && status !== 'awaiting_source')) return []
@@ -371,7 +374,7 @@ export function toNotificationTypes(body: unknown): NotificationTypeInfo[] {
 
 export function toTenantIntegrations(body: unknown): TenantIntegration[] {
   const o = object(body, 'integrations')
-  return arrayOrEmpty(o['items'] ?? o['integrations'], 'integrations.items').flatMap((v, i) => {
+  return listOf(o, ['items', 'integrations'], 'integrations').flatMap((v, i) => {
     const t = object(v, `integrations.items[${i}]`)
     const p = provider(t['provider'])
     if (!p) return []

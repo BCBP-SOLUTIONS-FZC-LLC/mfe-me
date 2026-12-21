@@ -48,12 +48,9 @@ export const LIMITS = {
   signatureBytes: 1_048_576,
   model: 128,
   templates: 20,
-  // template and snippet (1000) are stricter than the User Profile Swagger, which sets only the counts (20, 10) and
-  // no per-item length. They come from the v0.2 G4 spec. Kept on purpose: a stricter client cannot send a request
-  // the server refuses. Open with IAM (User Profile): add maxLength to the Swagger, or drop these two.
-  template: 500,
+  // The User Profile Swagger sets only the counts (templates 20, snippets 10) and no per-item length, so none is
+  // enforced here (the v0.2 spec's 500 / 1,000 characters were dropped: LLM spec v0.6.1 G4).
   snippets: 10,
-  snippet: 1000,
   eventType: 100,
   notificationRows: 50,
   extendDaysMax: 180,
@@ -460,9 +457,7 @@ export type AiPreferencesFailure =
   | 'tone-invalid'
   | 'too-many-templates'
   | 'template-empty'
-  | 'template-too-long'
   | 'too-many-snippets'
-  | 'snippet-too-long'
   | 'no-change'
 
 const sameList = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === b[i])
@@ -483,13 +478,9 @@ export function planAiPreferences(draft: AiPreferencesDraft, current: LlmPrefere
   if (templates.length > LIMITS.templates) return refuse('too-many-templates', 'templates')
   for (const [index, template] of templates.entries()) {
     if (template.length === 0) return refuse('template-empty', `templates[${index}]`)
-    if ([...template].length > LIMITS.template) return refuse('template-too-long', `templates[${index}]`)
   }
   const contextDocuments = draft.contextDocuments.map((s) => s.trim())
   if (contextDocuments.length > LIMITS.snippets) return refuse('too-many-snippets', 'contextDocuments')
-  for (const [index, snippet] of contextDocuments.entries()) {
-    if ([...snippet].length > LIMITS.snippet) return refuse('snippet-too-long', `contextDocuments[${index}]`)
-  }
   if (current && preferredModel === current.preferredModel && writingTone === current.writingTone && sameList(templates, current.templates) && sameList(contextDocuments, current.contextDocuments)) {
     return refuse('no-change')
   }

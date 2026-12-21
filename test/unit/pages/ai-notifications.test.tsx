@@ -67,14 +67,26 @@ describe('AiPreferencesPage (G4)', () => {
     expect(screen.getByText(hint)).toBeInTheDocument()
   })
 
-  it('names each Remove button by its row, links the counter, and says when a row is over the limit', async () => {
+  it('names each Remove button by its row and invents no per-item length (the Swagger sets none)', async () => {
     const iam = createFakeIam()
-    iam.state.llm = llm({ templates: ['ok', 'x'.repeat(501)] })
+    iam.state.llm = llm({ templates: ['ok', 'x'.repeat(5000)], preferredModel: 'model-a' })
     renderPage(<AiPreferencesPage />, { iam })
     await loaded()
     expect(screen.getByRole('button', { name: 'Remove Prompt templates 2' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Prompt templates 2')).toHaveAccessibleDescription('501/500 over the limit')
-    expect(screen.getByLabelText('Prompt templates 1')).toHaveAccessibleDescription('2/500')
+    expect(screen.getByLabelText('Prompt templates 2')).not.toHaveAttribute('aria-invalid')
+    expect(screen.queryByText(/\/500|\/1000/)).not.toBeInTheDocument()
+    await user().selectOptions(screen.getByRole('combobox', { name: 'Writing tone' }), 'concise')
+    await user().click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
+  })
+
+  it('shows a 422 on the tone as a message on that field', async () => {
+    const iam = createFakeIam()
+    iam.failNext('putLlmPreferences', problem(422, 'VALIDATION_FAILED', { validationErrors: [{ field: 'writing_tone', message: 'bad' }] }))
+    renderPage(<AiPreferencesPage />, { iam })
+    await user().selectOptions(await loaded(), 'model-a')
+    await user().click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Pick one of the tones.')).toBeInTheDocument()
   })
 
   it('shows a saved model that is no longer offered, and refuses to save until it is changed', async () => {

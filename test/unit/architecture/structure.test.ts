@@ -31,7 +31,7 @@ const REQUIRED = [
 ]
 
 /** Required by the Constitution, absent here on purpose (ADR 0007). */
-const RECORDED_ABSENT = ['presentation/widgets', 'application/commands', 'application/services', 'infrastructure/auth', 'infrastructure/storage', 'shared/ui', 'shared/types', 'shared/utilities']
+const RECORDED_ABSENT = ['app/configuration', 'presentation/widgets', 'application/commands', 'application/services', 'infrastructure/auth', 'infrastructure/storage', 'shared/ui', 'shared/types', 'shared/utilities']
 
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((n) => {

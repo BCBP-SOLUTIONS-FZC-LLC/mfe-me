@@ -7,18 +7,18 @@ Assessment of `mfe-me` against the Frontend Architecture Constitution 1.0, as of
 | Constitution section | State | Where |
 |---|---|---|
 | Domain ownership (bounded context) | Compliant: owns the member's own IAM screens; rules are re-checked by the services and the UI never grants more; it never acts on another user | LLD §2, §8 |
-| Required project structure | **Compliant with recorded deviations**: the six layers and every required folder that holds code; eight folders are absent with their content's home (`widgets`, `commands`, `services`, `auth`, `storage`, `shared/ui`, `types`, `utilities`) and `tests/` is `test/` at the root. Checked by a test | ADR 0007, `structure.test.ts` |
+| Required project structure | **Compliant with recorded deviations**: the six layers and every required folder that holds code; nine folders are absent with their content's home (`app/configuration`, `widgets`, `commands`, `services`, `auth`, `storage`, `shared/ui`, `types`, `utilities`) and `tests/` is `test/` at the root. Checked by a test | ADR 0007, `structure.test.ts` |
 | Layers and dependency rules | Compliant and enforced: `npm run arch-lint`, `layers.test.ts`; domain and application are free of React, the SDK and browser APIs | `.dependency-cruiser.cjs` |
 | Presentation, application, domain, infrastructure | Compliant: pages call feature hooks, which call use cases (ADR 0004); rules in the domain; adapters in infrastructure; presentation imports no infrastructure | ARCHITECTURE.md |
 | Server state: TanStack Query | Compliant (no deviation) | ADR 0001 |
 | Client state: Zustand | **Approved deviation** (carried over): React state and the URL | ADR 0002 |
 | Shared cross-MFE state from the shell | Compliant: user, permissions, session context, read-only and workspace come from SDK hooks and are not copied | LLD §5 |
-| API access through repositories | Compliant: four domain ports, an HTTP adapter each on the SDK `ApiClient`, contract-tested against the pinned Swagger. One justified exception: the presigned PUT to storage | ADR 0006, `test/contract` |
+| API access through repositories | Compliant: five domain ports (User Profile, Delegation, Org directory, Notification, signature storage), an HTTP adapter each on the SDK `ApiClient`, contract-tested against the pinned Swagger. One justified exception: the presigned PUT to storage | ADR 0006, `test/contract` |
 | Runtime configuration | Compliant: nothing environment-specific is compiled in; the lists the environment decides are runtime flags | LLD §12 |
 | Module Federation, runtime-configurable remote | Compliant: manifest entry with SRI, `ownerDomain: iam`, the SDK taken from the shell, ten SDK subpaths shared (auth, config, core, i18n, logging, metrics, nav, problem, react, security) | LLD §4, `test/integration` |
 | Authentication centralised in the shell | Compliant: no token, cookie or identity header is seen or sent; the storage PUT carries none | LLD §13 |
 | Shared libraries: no domain logic shared | Compliant today; the identity components are interim copies | ADR 0003 |
-| Design system | **Interim deviation** (carried over): Tailwind and daisyUI with the Aura tokens | ADR 0003 |
+| Design system | **Interim deviation** (carried over): Tailwind with tokens and component classes from web-shell's master CSS (the local Aura and daisyUI bridge files were removed 2026-12-18); the shared design-system package is still pending | ADR 0003 |
 | Testing standards | **Approved deviation** (carried over): Rstest instead of Vitest. Otherwise compliant: unit, contract, integration, e2e, axe, browser and smoke suites, a 95% gate, domain files above 90% | ADR 0005 |
 | Accessibility (WCAG 2.1 AA) | Verified with axe for every screen and dialog state in happy-dom, and in Chromium for the standalone page and the message and control styles, colour contrast included in both themes; no real-session browser run | `test/unit/a11y`, `test/browser` |
 | Observability standard | Compliant: five Tier 3 `iam_me_*` metrics through the SDK, validated against the registry and the inventory page in CI | docs/observability/metrics.md |

@@ -96,7 +96,7 @@ describe('G4 limits against the pinned Swagger (note to IAM: per-item lengths)',
     expect(tones()).toEqual([...WRITING_TONES])
   })
 
-  it('the Swagger sets no per-item length, so the 500 and 1000 limits are stricter on purpose (a failure means IAM decided: update LIMITS)', () => {
+  it('the Swagger sets no per-item length, so none is enforced (a failure means IAM added one: add it to LIMITS and the rules)', () => {
     expect(props()['templates']!['items']).toEqual({ type: 'string' })
     expect(props()['context_documents']!['items']).toEqual({ type: 'string' })
   })

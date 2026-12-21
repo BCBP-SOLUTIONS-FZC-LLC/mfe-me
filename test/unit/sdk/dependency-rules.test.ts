@@ -101,6 +101,17 @@ describe('the SDK is used, not reimplemented', () => {
     expect(offenders(/\bconsole\.(log|info|warn|error|debug)\(/)).toEqual([])
   })
 
+  it('sends traces and telemetry only through the SDK: no hand-made beacon, observer, socket, span header or request ID', () => {
+    expect(offenders(/\b(PerformanceObserver|sendBeacon)\b|performance\.(mark|measure)\(|new (WebSocket|EventSource)\b/)).toEqual([])
+    expect(offenders(/['"`](traceparent|tracestate|baggage|x-request-id|x-trace-id|x-correlation-id)['"`]/i)).toEqual([])
+    // The tracer API is the SDK's, and a span would belong in infrastructure, so none is used outside it today.
+    expect(offenders(/\b(getTracer|withSpan|injectTraceHeaders|bindTraceContext)\b/)).toEqual([])
+  })
+
+  it('keeps logging out of domain/ and application/ (they are free of the SDK)', () => {
+    expect(offenders(/frontend-sdk\/(logging|tracing|metrics)/).filter((f) => /^src\/(domain|application)\//.test(f))).toEqual([])
+  })
+
   it('imports the SDK only from its public subpaths', () => {
     const imports = sources.flatMap(({ text }) => [...text.matchAll(/from ['"](@bcbp-solutions-fzc-llc\/frontend-sdk[^'"]*)['"]/g)].map((m) => m[1]!))
     expect(imports.length).toBeGreaterThan(0)

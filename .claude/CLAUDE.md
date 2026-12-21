@@ -8,7 +8,7 @@ A **private Module Federation remote** (`"private": true`) built with Rsbuild an
 
 It holds the member's own screens: **G1** profile and signature, **G2** availability, **G3** my delegations (create, extend, reassign, cancel), **G4** AI preferences, **G5** notification preferences, **G6** security (links to the Keycloak account console). Every check in the UI is a **hint**: IAM and the gateway decide. Nothing here acts on another user (that is `mfe-admin`).
 
-Node 26 (`.nvmrc`), TypeScript, React 19, React Router 7, TanStack Query 5, Tailwind 4 + daisyUI 5 (Aura tokens in `src/app/styles/aura.css`), **Rsbuild 2 (Rspack), no Vite**, **Rstest** (not Vitest; ADR 0005), Playwright + axe. Platform packages from **GitHub Packages** (`.npmrc`, `NODE_AUTH_TOKEN` with `read:packages`): `frontend-sdk`, `webpack-preset`, `eslint-plugin`, **`1.0.0-alpha.12`, pinned exactly and on one version**, never newer than web-shell's.
+Node 26 (`.nvmrc`), TypeScript, React 19, React Router 7, TanStack Query 5, Tailwind 4 (tokens and component classes from web-shell's master CSS; `dev/harness-tokens.css` stands in for it in the harness only), **Rsbuild 2 (Rspack), no Vite**, **Rstest** (not Vitest; ADR 0005), Playwright + axe. Platform packages from **GitHub Packages** (`.npmrc`, `NODE_AUTH_TOKEN` with `read:packages`): `frontend-sdk`, `webpack-preset`, `eslint-plugin`, **`1.0.0-alpha.12`, pinned exactly and on one version**, never newer than web-shell's.
 
 **Status:** not released; screens G1–G6 built and tested; dependencies current (2026-12-18). Nothing is committed beyond the baseline. Read `docs/lld/implementation-notes.md` before trusting `docs/lld/mfe-me-lld.md` on a detail: the build departs from the LLD in places (the Swagger wins for wire shapes).
 

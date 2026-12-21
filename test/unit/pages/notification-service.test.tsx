@@ -162,6 +162,7 @@ describe('isProviderUrl', () => {
     expect(isProviderUrl('http://slack.com/oauth')).toBe(false)
     expect(isProviderUrl('https://slack.com.evil.example/')).toBe(false)
     expect(isProviderUrl('javascript:alert(1)')).toBe(false)
-    expect(isProviderUrl('nope')).toBe(false)
+    expect(isProviderUrl('https://slack.com:8443/x')).toBe(false)
+    expect(isProviderUrl('https://app.slack.com/x')).toBe(false)
   })
 })

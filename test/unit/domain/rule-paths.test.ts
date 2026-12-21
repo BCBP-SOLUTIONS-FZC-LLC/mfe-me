@@ -351,18 +351,16 @@ describe('planAiPreferences', () => {
     fails(draft(), 'model-not-allowed', llm(), [])
   })
   it('refuses a tone that is not one of the five', () => fails(draft({ writingTone: 'sarcastic' }), 'tone-invalid'))
-  it('refuses more than 20 templates, an empty one, and one over 500 characters (naming the row)', () => {
+  it('refuses more than 20 templates and an empty one (naming the row)', () => {
     fails(draft({ templates: Array.from({ length: 21 }, () => 't') }), 'too-many-templates')
     expect(planAiPreferences(draft({ templates: ['ok', '  '] }), llm(), models)).toEqual({ ok: false, failure: 'template-empty', at: 'templates[1]' })
-    expect(planAiPreferences(draft({ templates: ['x'.repeat(501)] }), llm(), models)).toEqual({ ok: false, failure: 'template-too-long', at: 'templates[0]' })
   })
-  it('refuses more than 10 snippets and one over 1000 characters', () => {
+  it('refuses more than 10 snippets', () => {
     fails(draft({ contextDocuments: Array.from({ length: 11 }, () => 's') }), 'too-many-snippets')
-    expect(planAiPreferences(draft({ contextDocuments: ['x'.repeat(1001)] }), llm(), models)).toEqual({ ok: false, failure: 'snippet-too-long', at: 'contextDocuments[0]' })
   })
   it('refuses a draft that changes nothing', () => fails(draft(), 'no-change'))
-  it('accepts exactly the limits', () => {
-    const r = planAiPreferences(draft({ templates: Array.from({ length: 20 }, () => 'x'.repeat(500)), contextDocuments: Array.from({ length: 10 }, () => 'y'.repeat(1000)) }), llm(), models)
+  it('accepts exactly the counts, and enforces no per-item length (the Swagger sets none)', () => {
+    const r = planAiPreferences(draft({ templates: Array.from({ length: 20 }, () => 'x'.repeat(5000)), contextDocuments: Array.from({ length: 10 }, () => 'y'.repeat(5000)) }), llm(), models)
     expect(r.ok).toBe(true)
   })
   it('sends the whole body with the version being replaced', () => {

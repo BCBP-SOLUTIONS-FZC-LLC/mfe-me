@@ -4,9 +4,12 @@
 // prefix is built from the session context's slug, never hardcoded; nothing is offered until the
 // context has loaded. The account-console URLs (G6) join this file with that screen.
 import { tryGetConfig } from '@bcbp-solutions-fzc-llc/frontend-sdk/config'
+import { getLogger } from '@bcbp-solutions-fzc-llc/frontend-sdk/logging'
+import { isAllowedOrigin } from '@bcbp-solutions-fzc-llc/frontend-sdk/security'
 import { navigate } from '@bcbp-solutions-fzc-llc/frontend-sdk/nav'
 import { useSessionContext } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
 import type { AccountSection, MeNavigation } from '../../application/ports/navigation'
+import { APP_ID } from '../../shared/constants/app'
 
 /** The workspace's route prefix (for example `/t/acme`) from the session context's slug, or '' until it has loaded (standalone). */
 export function useWorkspacePrefix(): string {
@@ -28,23 +31,23 @@ export function accountConsoleUrl(realm: string | undefined, section: AccountSec
   return `${origin}/realms/${encodeURIComponent(realm)}/account/${ACCOUNT_PATHS[section]}`
 }
 
-/** Hosts a chat-provider consent or link URL may point at: https only, and only these providers. */
-const PROVIDER_HOSTS = [/(^|\.)slack\.com$/, /(^|\.)microsoftonline\.com$/, /(^|\.)microsoft\.com$/]
+/**
+ * The exact origins a chat-provider consent or link URL may point at. The check itself is the SDK's
+ * `isAllowedOrigin` (http(s), the page's own origin or one of these exact origins), not a local parser.
+ */
+export const PROVIDER_ORIGINS = ['https://slack.com', 'https://login.microsoftonline.com', 'https://login.microsoft.com'] as const
 
-export function isProviderUrl(value: string): boolean {
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' && PROVIDER_HOSTS.some((h) => h.test(url.hostname))
-  } catch {
-    return false
-  }
-}
+export const isProviderUrl = (value: string): boolean => isAllowedOrigin(value, PROVIDER_ORIGINS)
 
 export function createNavigation(workspacePrefix: string, realm?: string): MeNavigation {
   return {
     toAdminSettings: () => navigate(ADMIN_REMOTE, `${workspacePrefix}${ADMIN_SETTINGS_PATH}`),
     redirectToProvider: (url) => {
-      if (!isProviderUrl(url)) return false
+      if (!isProviderUrl(url)) {
+        // The URL is a bearer-like credential: the log says a link was refused, never which.
+        getLogger({ mfe: APP_ID }).warn('chat provider link refused: origin not allowed')
+        return false
+      }
       window.location.assign(url)
       return true
     },

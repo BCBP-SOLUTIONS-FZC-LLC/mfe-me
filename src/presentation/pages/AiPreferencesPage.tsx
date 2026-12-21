@@ -36,9 +36,7 @@ const FAILURE_KEYS = {
   'tone-invalid': 'ai.err.toneInvalid',
   'too-many-templates': 'ai.err.tooManyTemplates',
   'template-empty': 'ai.err.templateEmpty',
-  'template-too-long': 'ai.err.templateTooLong',
   'too-many-snippets': 'ai.err.tooManySnippets',
-  'snippet-too-long': 'ai.err.snippetTooLong',
   'no-change': 'ai.err.noChange',
 } as const satisfies Record<AiPreferencesFailure, string>
 
@@ -106,6 +104,10 @@ function AiForm({ saved, onReload }: { saved: LlmPreferences | undefined; onRelo
       setDone(true)
     } catch (e) {
       if (problems.isConflict(e)) return setConflict(true)
+      // 422: an unknown model or tone is a message on its field (a catalogue key, never the server's text).
+      const fields = problems.fieldErrors(e)
+      if (problems.messageKey(e) === 'errors.unknownModel' || fields['preferred_model']) return setError({ field: 'model', text: t('errors.unknownModel') })
+      if (fields['writing_tone']) return setError({ field: 'tone', text: t('ai.err.toneInvalid') })
       setFailure(e)
     }
   }
@@ -152,11 +154,11 @@ function AiForm({ saved, onReload }: { saved: LlmPreferences | undefined; onRelo
         )}
       </Field>
       <div className="flex flex-col gap-1">
-        <ListEditor label={t('ai.templates')} items={templates} onChange={edit(setTemplates)} maxItems={LIMITS.templates} maxLength={LIMITS.template} disabled={!canWrite} multiline />
+        <ListEditor label={t('ai.templates')} items={templates} onChange={edit(setTemplates)} maxItems={LIMITS.templates} disabled={!canWrite} multiline />
         <p className="text-xs text-aura-muted">{t('ai.templatesHint')}</p>
       </div>
       <div className="flex flex-col gap-1">
-        <ListEditor label={t('ai.snippets')} items={snippets} onChange={edit(setSnippets)} maxItems={LIMITS.snippets} maxLength={LIMITS.snippet} disabled={!canWrite} multiline />
+        <ListEditor label={t('ai.snippets')} items={snippets} onChange={edit(setSnippets)} maxItems={LIMITS.snippets} disabled={!canWrite} multiline />
         <p className="text-xs text-aura-muted">{t('ai.snippetsHint')}</p>
       </div>
       <p className="text-sm text-status-warning">{t('ai.secretsWarning')}</p>

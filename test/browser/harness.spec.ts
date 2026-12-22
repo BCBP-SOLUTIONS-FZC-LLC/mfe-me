@@ -26,6 +26,8 @@ const SCREENS: [name: string, path: string, ready: (p: Page) => Promise<void>][]
   ['delegations', '/delegations', async (p) => void (await expect(p.getByRole('table', { name: 'My active delegations' }).getByText('Grace Hopper')).toBeVisible())],
   ['ai', '/ai', async (p) => void (await expect(p.getByRole('combobox', { name: 'Preferred model' })).toBeVisible())],
   ['notifications', '/notifications', async (p) => void (await expect(p.getByRole('table', { name: 'Notification preferences' })).toBeVisible())],
+  ['inbox', '/notifications/inbox', async (p) => void (await expect(p.getByText('Review the Gulf hardware tender')).toBeVisible())],
+  ['integrations', '/notifications/integrations', async (p) => void (await expect(p.getByRole('button', { name: 'Disconnect Microsoft Teams' })).toBeVisible())],
   ['security', '/security', async (p) => void (await expect(p.getByRole('link', { name: /Manage sign-in/ })).toBeVisible())],
 ]
 

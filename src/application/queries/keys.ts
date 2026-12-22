@@ -28,6 +28,8 @@ export function meKeys(slug: string) {
     aiPreferences: (userId: string) => of('ai_preferences', userId),
     notificationPreferences: (userId: string) => of('notification_preferences', userId),
     inbox: (params: ListParams = {}) => of('inbox', params),
+    /** Every inbox list (any filter): the prefix a write invalidates. */
+    inboxAll: () => of('inbox'),
     unreadCount: () => of('unread_count'),
     myChannels: () => of('my_channels'),
     notificationTypes: () => of('notification_types'),

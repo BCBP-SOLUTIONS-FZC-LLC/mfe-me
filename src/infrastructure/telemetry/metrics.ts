@@ -14,6 +14,7 @@ import { getLogger } from '@bcbp-solutions-fzc-llc/frontend-sdk/logging'
 import type { Measurement, MeTelemetry } from '../../application/ports/telemetry'
 import { ACTION_OUTCOMES, LOAD_OUTCOMES, LOAD_RESOURCES, ME_ACTIONS, UPLOAD_STAGES } from '../../domain/events/me-events'
 import { APP_ID } from '../../shared/constants/app'
+import { logOutcome, traced } from './signals'
 
 export const METRIC_PREFIX = 'iam_me_'
 
@@ -100,14 +101,14 @@ export function resetMetricsWarning(): void {
 export type MonotonicClock = () => number
 
 /** A measurement that finishes once: a second `finish` is ignored. */
-function measurement<O extends string>(clock: MonotonicClock, record: (outcome: O, seconds: number) => void): Measurement<O> {
+function measurement<O extends string>(clock: MonotonicClock, record: (outcome: O, seconds: number, error?: unknown) => void): Measurement<O> {
   const started = clock()
   let done = false
   return {
-    finish(outcome) {
+    finish(outcome, error) {
       if (done) return
       done = true
-      record(outcome, Math.max(0, (clock() - started) / 1000))
+      record(outcome, Math.max(0, (clock() - started) / 1000), error)
     },
   }
 }
@@ -116,18 +117,21 @@ function measurement<O extends string>(clock: MonotonicClock, record: (outcome: 
 export function createMetricsTelemetry(clock: MonotonicClock = () => performance.now()): MeTelemetry {
   return {
     loadStarted: (resource) =>
-      measurement(clock, (outcome, secs) => {
+      measurement(clock, (outcome, secs, error) => {
         recordMetric('loads', 1, { resource, outcome })
         recordMetric('loadDuration', secs, { resource, outcome })
+        logOutcome('load', resource, outcome, error)
       }),
     actionStarted: (action) =>
-      measurement(clock, (outcome, secs) => {
+      measurement(clock, (outcome, secs, error) => {
         recordMetric('actions', 1, { action, outcome })
         recordMetric('actionDuration', secs, { action, outcome })
+        logOutcome('action', action, outcome, error)
       }),
     signatureUploadFailed(stage) {
       recordMetric('signatureUploadFailures', 1, { stage })
     },
+    traced,
   }
 }
 

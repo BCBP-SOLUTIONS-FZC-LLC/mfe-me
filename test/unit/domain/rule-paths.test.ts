@@ -8,6 +8,7 @@ import {
   isOoo,
   isOpenEnded,
   planAiPreferences,
+  planDefaultChannel,
   planAvailability,
   planCancel,
   planDelegation,
@@ -351,18 +352,16 @@ describe('planAiPreferences', () => {
     fails(draft(), 'model-not-allowed', llm(), [])
   })
   it('refuses a tone that is not one of the five', () => fails(draft({ writingTone: 'sarcastic' }), 'tone-invalid'))
-  it('refuses more than 20 templates, an empty one, and one over 500 characters (naming the row)', () => {
+  it('refuses more than 20 templates and an empty one (naming the row)', () => {
     fails(draft({ templates: Array.from({ length: 21 }, () => 't') }), 'too-many-templates')
     expect(planAiPreferences(draft({ templates: ['ok', '  '] }), llm(), models)).toEqual({ ok: false, failure: 'template-empty', at: 'templates[1]' })
-    expect(planAiPreferences(draft({ templates: ['x'.repeat(501)] }), llm(), models)).toEqual({ ok: false, failure: 'template-too-long', at: 'templates[0]' })
   })
-  it('refuses more than 10 snippets and one over 1000 characters', () => {
+  it('refuses more than 10 snippets', () => {
     fails(draft({ contextDocuments: Array.from({ length: 11 }, () => 's') }), 'too-many-snippets')
-    expect(planAiPreferences(draft({ contextDocuments: ['x'.repeat(1001)] }), llm(), models)).toEqual({ ok: false, failure: 'snippet-too-long', at: 'contextDocuments[0]' })
   })
   it('refuses a draft that changes nothing', () => fails(draft(), 'no-change'))
-  it('accepts exactly the limits', () => {
-    const r = planAiPreferences(draft({ templates: Array.from({ length: 20 }, () => 'x'.repeat(500)), contextDocuments: Array.from({ length: 10 }, () => 'y'.repeat(1000)) }), llm(), models)
+  it('accepts exactly the counts, and enforces no per-item length (the Swagger sets none)', () => {
+    const r = planAiPreferences(draft({ templates: Array.from({ length: 20 }, () => 'x'.repeat(5000)), contextDocuments: Array.from({ length: 10 }, () => 'y'.repeat(5000)) }), llm(), models)
     expect(r.ok).toBe(true)
   })
   it('sends the whole body with the version being replaced', () => {
@@ -454,4 +453,18 @@ describe('limits', () => {
     expect(policy.maxDurationDays).toBe(90)
     expect(version(1)).toBe(1)
   })
+})
+
+describe('planDefaultChannel', () => {
+  it('accepts a changed, trimmed channel', () => expect(planDefaultChannel(' tenders ', 'general')).toEqual({ ok: true, value: 'tenders' }))
+  it('refuses no change, even with stray spaces', () => {
+    expect(planDefaultChannel('general ', 'general')).toMatchObject({ ok: false, failure: 'no-change' })
+    expect(planDefaultChannel('', undefined)).toMatchObject({ ok: false, failure: 'no-change' })
+  })
+  it('refuses an empty channel when one is set', () => expect(planDefaultChannel('  ', 'general')).toMatchObject({ ok: false, failure: 'channel-required' }))
+  it('refuses one over the limit, and accepts exactly the limit', () => {
+    expect(planDefaultChannel('x'.repeat(201), undefined)).toMatchObject({ ok: false, failure: 'channel-too-long' })
+    expect(planDefaultChannel('x'.repeat(200), undefined).ok).toBe(true)
+  })
+  it('refuses control characters', () => expect(planDefaultChannel('a\u0007b', undefined)).toMatchObject({ ok: false, failure: 'channel-invalid' }))
 })

@@ -51,5 +51,6 @@
   "common.save": "Save",
   "common.saved": "Saved",
   "common.loading": "Loading…",
-  "layout.sections": "My account sections"
+  "layout.sections": "My account sections",
+  "list.atMax": "You've reached the limit of {max}."
 }

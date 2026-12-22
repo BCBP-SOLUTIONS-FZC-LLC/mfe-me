@@ -25,8 +25,6 @@
   "ai.err.toneInvalid": "Pick one of the tones.",
   "ai.err.tooManyTemplates": "You can keep up to 20 templates.",
   "ai.err.templateEmpty": "A template can't be empty. Fill it in or remove it.",
-  "ai.err.templateTooLong": "A template can be up to 500 characters.",
   "ai.err.tooManySnippets": "You can keep up to 10 snippets.",
-  "ai.err.snippetTooLong": "A snippet can be up to 1000 characters.",
   "ai.err.noChange": "There is nothing to save yet."
 }

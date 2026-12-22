@@ -16,6 +16,7 @@ Every required folder either exists with real code in it or is in the table belo
 |---|---|---|
 | `app/{bootstrap,providers,routes}` | Same, plus `layouts/` and `styles/` | |
 | `presentation/{pages,features,components}` | Same | |
+| `app/configuration` | **Absent.** Runtime configuration is read in `infrastructure/configuration` (`options.ts`, via the SDK's `tryGetConfig`) and handed to the app by `app/providers/composition.ts` | `app/` would only re-export it; the one reader keeps the layers' direction (infrastructure implements, app composes) |
 | `presentation/widgets` | **Absent.** Page parts live in a folder per page (`pages/profile`, `pages/delegations`, …) | No part is reused across pages; a widget folder would hold nothing. Add one when a second page needs the same composed block |
 | `application/use-cases` | Same | |
 | `application/commands` | **Absent.** A write is a use case plus a rule in `domain/rules` that plans its request | A separate command object would only wrap the request the rule already returns |

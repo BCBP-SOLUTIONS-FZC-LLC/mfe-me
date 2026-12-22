@@ -4,7 +4,8 @@ import type { ActionOutcome, LoadOutcome, LoadResource, MeAction, UploadStage } 
 
 /** A started measurement: finish it once, with its outcome. A second call is ignored. */
 export interface Measurement<O> {
-  finish(outcome: O): void
+  /** `error` is the failure behind a `failure` or `error` outcome; only its safe fields are logged. */
+  finish(outcome: O, error?: unknown): void
 }
 
 export interface MeTelemetry {
@@ -14,4 +15,9 @@ export interface MeTelemetry {
   actionStarted(action: MeAction): Measurement<ActionOutcome>
   /** A signature upload failed at `stage`. */
   signatureUploadFailed(stage: UploadStage): void
+  /**
+   * Runs `work` in a trace span (`me.load` or `me.action`) so the API call it makes is a child of it, and returns
+   * what `work` returns. A rejection is recorded on the span and rethrown.
+   */
+  traced<T>(kind: 'load' | 'action', name: string, work: () => Promise<T>): Promise<T>
 }

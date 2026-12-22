@@ -29,6 +29,17 @@ export function arrayOrEmpty(v: unknown, path: string): unknown[] {
   return v === undefined || v === null ? [] : array(v, path)
 }
 
+/**
+ * The list under the first of `keys` the answer has. A `null` list is empty (Go serialises a nil slice as null), but
+ * an answer with none of the keys is a MappingError: for an inferred contract a renamed key must fail loudly, not
+ * read as "nothing there".
+ */
+export function listOf(o: Json, keys: readonly string[], path: string): unknown[] {
+  const key = keys.find((k) => o[k] !== undefined)
+  if (key === undefined) throw new MappingError(`${path}.${keys[0]}`, 'an array')
+  return arrayOrEmpty(o[key], `${path}.${key}`)
+}
+
 export function string(o: Json, key: string, path: string): string {
   const v = o[key]
   if (typeof v !== 'string') throw new MappingError(`${path}.${key}`, 'a string')
@@ -62,12 +73,12 @@ export function optBoolean(o: Json, key: string): boolean | undefined {
   return typeof v === 'boolean' ? v : undefined
 }
 
-/** One of a closed set of codes; anything else is a MappingError. */
 /** Like `oneOf`, for a field the Swagger leaves a free string: a value outside the known list reads as `fallback` instead of failing the whole response. */
 export function oneOfOr<T extends string>(o: Json, key: string, values: readonly T[], fallback: T): T {
   return values.find((x) => x === o[key]) ?? fallback
 }
 
+/** One of a closed set of codes; anything else is a MappingError. */
 export function oneOf<T extends string>(o: Json, key: string, values: readonly T[], path: string): T {
   const v = o[key]
   const found = values.find((x) => x === v)

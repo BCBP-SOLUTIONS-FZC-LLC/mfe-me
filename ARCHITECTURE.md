@@ -23,7 +23,7 @@ One build makes two environments: the **remote** (`remoteEntry.js` and chunks, t
 | `app` | Composition root: `App`, routes, `MeLayout` (section tabs), providers, the one place adapters are chosen | everything |
 | `presentation` | Pages and their parts, shared components, `features/` (hooks that call use cases, with `app/` the only code that uses TanStack Query) | `application`, `domain`, `shared` |
 | `application` | Use cases (one per port operation, plus `UploadSignatureUseCase`), ports (`telemetry`, `problems`, `navigation`, `options`, `media`, `hashing`, `ids`, `clock`), query keys, `userBatcher`; no React, SDK or browser | `domain`, `shared` |
-| `domain` | Entities, value objects (`Instant`, `IanaTimeZone`, `LocaleTag`, `E164Phone`, …), the rules (`me-rules.ts`), the four ports; pure TypeScript | nothing |
+| `domain` | Entities, value objects (`Instant`, `IanaTimeZone`, `LocaleTag`, `E164Phone`, …), the rules (`me-rules.ts`), the five ports; pure TypeScript | nothing |
 | `infrastructure` | HTTP adapters on the SDK `ApiClient`, mappers, `problem.ts`, the one presigned-PUT adapter, browser tools (canvas, `crypto.subtle`), runtime options, telemetry, navigation, standalone start-up | `application`, `domain`, `shared` |
 | `shared` | Constants and hooks | nothing |
 
